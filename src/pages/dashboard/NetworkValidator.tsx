@@ -31,9 +31,7 @@ type ApRow = {
 const BRANDS = ["MikroTik", "UniFi", "TP-Link Omada", "Grandstream", "Ruijie Reyee", "Generic"];
 
 const seed = (): ApRow[] => [
-  { id: crypto.randomUUID(), name: "Reception AP", brand: "MikroTik", ssid: "PalmGuest", vlan: "20", portal: "palmconnect", fastRoaming: true },
-  { id: crypto.randomUUID(), name: "Lounge AP", brand: "UniFi", ssid: "PalmGuest", vlan: "20", portal: "palmconnect", fastRoaming: true },
-  { id: crypto.randomUUID(), name: "Pool AP", brand: "TP-Link Omada", ssid: "Palm-Pool", vlan: "30", portal: "builtin", fastRoaming: false },
+  { id: crypto.randomUUID(), name: "Reception AP", brand: "MikroTik", ssid: "", vlan: "", portal: "palmconnect", fastRoaming: true },
 ];
 
 type Finding = {
@@ -53,6 +51,8 @@ function validate(rows: ApRow[]): Finding[] {
       title: `${ssids.size} different SSIDs detected (${Array.from(ssids).join(", ")})`,
       recommendation: "Use a single SSID across all access points for seamless roaming.",
     });
+  } else if (ssids.size === 0) {
+    findings.push({ level: "warn", title: "Wi-Fi name not entered", recommendation: "Type the guest Wi-Fi name (SSID) for each access point so we can compare them." });
   } else {
     findings.push({ level: "ok", title: "Single SSID across all APs", recommendation: "Guests can roam without re-authenticating." });
   }
@@ -64,6 +64,8 @@ function validate(rows: ApRow[]): Finding[] {
       title: `Guest VLAN inconsistency (${Array.from(vlans).join(", ")})`,
       recommendation: "Guest Wi-Fi should use the same VLAN across all APs.",
     });
+  } else if (vlans.size === 0) {
+    findings.push({ level: "warn", title: "VLAN not entered", recommendation: "Enter the guest VLAN for each access point, or leave it blank if you do not use VLANs." });
   } else {
     findings.push({ level: "ok", title: "Consistent Guest VLAN", recommendation: "Sessions persist as devices move between APs." });
   }
@@ -107,8 +109,7 @@ const levelIcon = {
 
 export default function NetworkValidator() {
   const [rows, setRows] = useState<ApRow[]>(seed());
-  const [scanning, setScanning] = useState(false);
-  const [findings, setFindings] = useState<Finding[] | null>(null);
+    const [findings, setFindings] = useState<Finding[] | null>(null);
 
   const update = (id: string, patch: Partial<ApRow>) =>
     setRows((r) => r.map((row) => (row.id === id ? { ...row, ...patch } : row)));
@@ -116,17 +117,13 @@ export default function NetworkValidator() {
   const addRow = () =>
     setRows((r) => [
       ...r,
-      { id: crypto.randomUUID(), name: `AP ${r.length + 1}`, brand: "MikroTik", ssid: "PalmGuest", vlan: "20", portal: "palmconnect", fastRoaming: true },
+      { id: crypto.randomUUID(), name: `AP ${r.length + 1}`, brand: "MikroTik", ssid: "", vlan: "", portal: "palmconnect", fastRoaming: true },
     ]);
 
   const removeRow = (id: string) => setRows((r) => r.filter((row) => row.id !== id));
 
-  const runScan = async () => {
-    setScanning(true);
-    setFindings(null);
-    await new Promise((r) => setTimeout(r, 900));
+  const runScan = () => {
     setFindings(validate(rows));
-    setScanning(false);
   };
 
   const score = findings
@@ -139,17 +136,17 @@ export default function NetworkValidator() {
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <div>
             <div className="inline-flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-widest">
-              <Network className="h-3.5 w-3.5" /> Smart Wi-Fi Validation
+              <Network className="h-3.5 w-3.5" /> Wi-Fi setup check
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold mt-1">Roaming &amp; Compatibility Check</h1>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold mt-1">Roaming check</h1>
             <p className="text-sm text-muted-foreground mt-1">
-              Add the access points deployed at your property. Palm Connect inspects SSID, VLAN, captive
-              portal and fast-roaming consistency — and warns you about bad guest experiences before they happen.
+              List the access points at your property and their settings. We check that they match, so guests can walk
+              between them without being asked to log in again. This checks what you type in. It does not scan your network.
             </p>
           </div>
-          <Button onClick={runScan} variant="hero" disabled={scanning || rows.length === 0}>
-            {scanning ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-            {scanning ? "Scanning…" : "Run validation scan"}
+          <Button onClick={runScan} variant="hero" disabled={rows.length === 0}>
+            <ShieldCheck className="h-4 w-4" />
+            Check my setup
           </Button>
         </div>
 

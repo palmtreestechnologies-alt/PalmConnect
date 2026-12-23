@@ -142,9 +142,6 @@ export default function Settings() {
             <TabsTrigger value="hotspot" className="gap-1.5">
               <Wifi className="h-3.5 w-3.5" /> Hotspot
             </TabsTrigger>
-            <TabsTrigger value="payments" className="gap-1.5">
-              <CreditCard className="h-3.5 w-3.5" /> Payments
-            </TabsTrigger>
           </TabsList>
 
           {/* GENERAL */}
@@ -345,9 +342,6 @@ export default function Settings() {
             </Card>
           </TabsContent>
 
-          {/* PAYMENTS */}
-          <TabsContent value="payments" className="space-y-5">
-          </TabsContent>
         </Tabs>
       </div>
     </DashboardLayout>

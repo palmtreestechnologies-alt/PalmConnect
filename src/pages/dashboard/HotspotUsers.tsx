@@ -182,8 +182,8 @@ export default function HotspotUsers() {
       <div className="space-y-6 max-w-[1400px] mx-auto">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
-            <h1 className="font-display text-2xl md:text-3xl font-bold">Hotspot Users</h1>
-            <p className="text-sm text-muted-foreground">Persistent accounts synced to your routers.</p>
+            <h1 className="font-display text-2xl md:text-3xl font-bold">Manual users</h1>
+            <p className="text-sm text-muted-foreground">Accounts added by hand, such as long-term staff or regular visitors. These are saved as records and are not sent to your routers yet. For guests, use Guest Logins.</p>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" onClick={openNew}>
