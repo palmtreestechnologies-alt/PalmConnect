@@ -1,35 +1,47 @@
+import { Suspense, lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Landing from "@/pages/Landing";
-import Login from "@/pages/Login";
-import Register from "@/pages/Register";
-import NotFound from "@/pages/NotFound";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
-import Overview from "@/pages/dashboard/Overview";
-import Routers from "@/pages/dashboard/Routers";
-import Vouchers from "@/pages/dashboard/Vouchers";
-import StaffAccess from "@/pages/dashboard/StaffAccess";
 import { BrandingProvider } from "@/components/brand/BrandingProvider";
-import ForgotPassword from "@/pages/ForgotPassword";
-import ResetPassword from "@/pages/ResetPassword";
-import Welcome from "@/pages/Welcome";
-import Branding from "@/pages/dashboard/Branding";
-import Settings from "@/pages/dashboard/Settings";
-import CaptivePortal from "@/pages/dashboard/CaptivePortal";
-import HotspotUsers from "@/pages/dashboard/HotspotUsers";
-import Sessions from "@/pages/dashboard/Sessions";
-import Billing from "@/pages/dashboard/Billing";
-import Properties from "@/pages/dashboard/Properties";
-import SuperAdmin from "@/pages/dashboard/SuperAdmin";
-import WifiSelfCare from "@/pages/public/WifiSelfCare";
-import Checkout from "@/pages/Checkout";
-import { Analytics, Logs } from "@/pages/dashboard/Placeholders";
-import NetworkValidator from "@/pages/dashboard/NetworkValidator";
-import { Marketplace, PalmAI, Notifications, Downloads, HelpCenter } from "@/pages/dashboard/FoundationStubs";
+
+const Login = lazy(() => import("@/pages/Login"));
+const Register = lazy(() => import("@/pages/Register"));
+const NotFound = lazy(() => import("@/pages/NotFound"));
+const Overview = lazy(() => import("@/pages/dashboard/Overview"));
+const Routers = lazy(() => import("@/pages/dashboard/Routers"));
+const Vouchers = lazy(() => import("@/pages/dashboard/Vouchers"));
+const StaffAccess = lazy(() => import("@/pages/dashboard/StaffAccess"));
+const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
+const Welcome = lazy(() => import("@/pages/Welcome"));
+const Branding = lazy(() => import("@/pages/dashboard/Branding"));
+const Settings = lazy(() => import("@/pages/dashboard/Settings"));
+const CaptivePortal = lazy(() => import("@/pages/dashboard/CaptivePortal"));
+const HotspotUsers = lazy(() => import("@/pages/dashboard/HotspotUsers"));
+const Sessions = lazy(() => import("@/pages/dashboard/Sessions"));
+const Billing = lazy(() => import("@/pages/dashboard/Billing"));
+const Properties = lazy(() => import("@/pages/dashboard/Properties"));
+const SuperAdmin = lazy(() => import("@/pages/dashboard/SuperAdmin"));
+const WifiSelfCare = lazy(() => import("@/pages/public/WifiSelfCare"));
+const Checkout = lazy(() => import("@/pages/Checkout"));
+const Analytics = lazy(() => import("@/pages/dashboard/Placeholders").then((m) => ({ default: m.Analytics })));
+const Logs = lazy(() => import("@/pages/dashboard/Placeholders").then((m) => ({ default: m.Logs })));
+const NetworkValidator = lazy(() => import("@/pages/dashboard/NetworkValidator"));
+const Marketplace = lazy(() => import("@/pages/dashboard/FoundationStubs").then((m) => ({ default: m.Marketplace })));
+const PalmAI = lazy(() => import("@/pages/dashboard/FoundationStubs").then((m) => ({ default: m.PalmAI })));
+const Notifications = lazy(() => import("@/pages/dashboard/FoundationStubs").then((m) => ({ default: m.Notifications })));
+const Downloads = lazy(() => import("@/pages/dashboard/FoundationStubs").then((m) => ({ default: m.Downloads })));
+const HelpCenter = lazy(() => import("@/pages/dashboard/FoundationStubs").then((m) => ({ default: m.HelpCenter })));
+
+const Loading = () => (
+  <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground" role="status">Loading…</div>
+);
 
 export function AppRouter() {
   return (
     <BrowserRouter>
       <BrandingProvider>
+      <Suspense fallback={<Loading />}>
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
@@ -64,6 +76,7 @@ export function AppRouter() {
         <Route path="/admin" element={<ProtectedRoute role="super_admin"><SuperAdmin /></ProtectedRoute>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </Suspense>
       </BrandingProvider>
     </BrowserRouter>
   );
