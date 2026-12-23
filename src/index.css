@@ -102,7 +102,7 @@
 @layer utilities {
   .bg-hero { background: var(--gradient-hero); }
   .bg-emerald-grad { background: var(--gradient-emerald); }
-  .bg-gold-grad { background: var(--gradient-gold); }
+  .bg-gold-grad { background-image: var(--gradient-gold); }
   .bg-card-grad { background: var(--gradient-card); }
   .shadow-elegant { box-shadow: var(--shadow-elegant); }
   .shadow-gold { box-shadow: var(--shadow-gold); }
