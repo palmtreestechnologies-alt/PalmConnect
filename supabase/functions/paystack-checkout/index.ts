@@ -3,6 +3,7 @@ import { PAYSTACK_API, paystackKey, settlePaystackPayment } from "../_shared/pay
 
 // A business owner pays Palm Trees for a subscription plan through Paystack (cards or M-Pesa).
 // action "init":   creates the invoice + payment and returns Paystack's hosted checkout link.
+// action "sms_init": same, for an SMS bundle (amount from sms_packs).
 // action "verify": after the customer returns, asks Paystack whether the payment went through.
 // The amount always comes from the plan table, never from the browser.
 
@@ -49,6 +50,39 @@ Deno.serve(async (req) => {
       if (!mine) return json({ ok: false, status: "unknown" });
       const status = await settlePaystackPayment(sr, ref);
       return json({ ok: true, status });
+    }
+
+    if (body?.action === "sms_init") {
+      const { data: pack } = await sr.from("sms_packs").select("id, name, code, credits, price_cents")
+        .eq("code", String(body?.pack_code ?? "")).eq("active", true).maybeSingle();
+      if (!pack || pack.price_cents < 100) return json({ ok: false, message: "Bundle unavailable" }, 400);
+      const sinceSms = new Date(Date.now() - 10 * 60_000).toISOString();
+      const { count: smsCount } = await sr.from("payments").select("id", { count: "exact", head: true })
+        .eq("business_id", biz).gte("created_at", sinceSms).filter("metadata->>kind", "eq", "sms_pack");
+      if ((smsCount ?? 0) >= 5) return json({ ok: false, message: "Too many attempts. Try again in a few minutes." }, 429);
+      const smsEmail = u.user.email;
+      if (!smsEmail) return json({ ok: false, message: "Your account needs an email address to pay" }, 400);
+      const smsRef = "PC-" + crypto.randomUUID().replace(/-/g, "").slice(0, 20);
+      const smsInit = await fetch(`${PAYSTACK_API}/transaction/initialize`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: smsEmail, amount: pack.price_cents, currency: "KES", reference: smsRef,
+          callback_url: `${APP_URL}/checkout/return?kind=sms`,
+          metadata: { business_id: biz, sms_pack: pack.code },
+        }),
+      });
+      const sd = await smsInit.json().catch(() => null);
+      if (!smsInit.ok || !sd?.status || !sd?.data?.authorization_url) {
+        console.error("paystack sms init failed", sd?.message ?? smsInit.status);
+        return json({ ok: false, message: "Could not start the payment. Please try again." }, 502);
+      }
+      await sr.from("payments").insert({
+        business_id: biz, provider: "paystack", provider_ref: smsRef,
+        amount_cents: pack.price_cents, currency: "KES", status: "pending",
+        metadata: { kind: "sms_pack", pack_id: pack.id, pack_name: pack.name, credits: pack.credits },
+      });
+      return json({ ok: true, authorization_url: sd.data.authorization_url, reference: smsRef });
     }
 
     // ---- init ----

@@ -60,6 +60,9 @@ export async function settlePaystackPayment(sr: any, reference: string): Promise
     if (won?.length && pay.metadata?.kind === "subscription") {
       await sr.rpc("activate_subscription_payment", { _payment_id: pay.id });
     }
+    if (won?.length && pay.metadata?.kind === "sms_pack") {
+      await sr.rpc("activate_sms_payment", { _payment_id: pay.id });
+    }
     return "paid";
   }
   if (t.status === "failed" || t.status === "reversed") {
