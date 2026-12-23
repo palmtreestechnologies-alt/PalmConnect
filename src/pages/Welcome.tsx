@@ -49,7 +49,7 @@ export default function Welcome() {
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
   const [about, setAbout] = useState({ name: "", type: "restaurant", phone: "" });
-  const [a, setA] = useState<{ rooms: number | null; branches: number | null; routers: number | null; staff: number | null }>({ rooms: null, branches: null, routers: null, staff: null });
+  const [a, setA] = useState<{ rooms: number | null; branches: number | null; routers: number | null; staff: number | null }>({ rooms: null, branches: null, routers: 1, staff: null });
   const [chosen, setChosen] = useState<string | null>(null);
 
   useEffect(() => {
@@ -98,7 +98,7 @@ export default function Welcome() {
   const questions: Record<number, { title: string; hint: string; options: Choice[]; key: "rooms" | "branches" | "routers" | "staff" }> = {
     1: { title: "How many guest rooms do you have?", hint: "Count every room you rent out.", options: ROOMS, key: "rooms" },
     2: { title: "How many locations will use Palm Connect?", hint: "A location is one building or branch.", options: SITES, key: "branches" },
-    3: { title: "How many MikroTik routers will you connect?", hint: "Bigger buildings often need one per floor or wing.", options: ROUTERS, key: "routers" },
+    3: { title: "How many MikroTik routers will you connect?", hint: "Most businesses start with one. Bigger buildings may need one per floor or wing, and you can add more later.", options: ROUTERS, key: "routers" },
     4: { title: "How many staff will log in to manage it?", hint: "Reception, managers and anyone who creates guest logins.", options: STAFF, key: "staff" },
   };
   const q = questions[step];
