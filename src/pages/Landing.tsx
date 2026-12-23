@@ -5,7 +5,7 @@ import { fmtKsh, limitsText } from "@/lib/plans";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/Logo";
 import { Card } from "@/components/ui/card";
-import { Wifi, ShieldCheck, QrCode, Smartphone, Activity, Building2, Coffee, Hotel, Home, Palmtree, Check, ArrowRight, Lock, Zap, Globe2, Tent, UtensilsCrossed, Martini, GraduationCap, Stethoscope, Download, Router as RouterIcon } from "lucide-react";
+import { Wifi, ShieldCheck, QrCode, Smartphone, Activity, Building2, Coffee, Hotel, Home, Palmtree, Check, ArrowRight, Lock, Zap, Globe2, Tent, UtensilsCrossed, Martini, GraduationCap, Stethoscope, Router as RouterIcon } from "lucide-react";
 import hero from "@/assets/hero.jpg";
 
 const features = [
@@ -13,7 +13,7 @@ const features = [
   { icon: QrCode, title: "QR Code Access", desc: "Generate per-table or per-room QR codes. Guests scan and connect in seconds." },
   { icon: Ticket, title: "Smart Vouchers", desc: "Bulk-print thousands of unique vouchers with one click. PDF-ready." },
   { icon: Activity, title: "Live Sessions", desc: "Watch every connected device, bandwidth used, and time remaining in real time." },
-  { icon: Zap, title: "MikroTik Native", desc: "Direct RouterOS v7 REST API integration. Sync users, profiles, and sessions." },
+  { icon: Zap, title: "MikroTik Native", desc: "Paste one command into your MikroTik and it sets up the hotspot, guest Wi-Fi and login page for you. No API setup." },
   { icon: ShieldCheck, title: "Role-Based Access", desc: "Owner, staff, and admin roles. Staff prints vouchers; you keep control." },
 ];
 
@@ -50,7 +50,7 @@ export default function Landing() {
           <div className="hidden md:flex items-center gap-7 text-sm font-medium text-muted-foreground">
             <a href="#features" className="hover:text-foreground transition">Features</a>
             <a href="#how-it-works" className="hover:text-foreground transition">How it works</a>
-            <a href="#supported-devices" className="hover:text-foreground transition">Supported devices</a>
+            <a href="#supported-devices" className="hover:text-foreground transition">Supported routers</a>
             <a href="#who" className="hover:text-foreground transition">Who it's for</a>
             <a href="#pricing" className="hover:text-foreground transition">Pricing</a>
           </div>
@@ -77,30 +77,25 @@ export default function Landing() {
               <span className="bg-gold-grad bg-clip-text text-transparent">You Already Have.</span>
             </h1>
             <p className="mt-6 text-lg text-background/75 max-w-xl leading-relaxed">
-              Palm Connect is the centralized hospitality Wi-Fi management layer for MikroTik, UniFi, TP-Link Omada, Grandstream, Ruijie and generic APs. Mix any brands, keep one SSID, and let guests roam from lounge to pool to room without logging in again.
+              Palm Connect turns the MikroTik router you already own into a managed guest Wi-Fi. Paste one command, and your guests get a branded login page while you create vouchers, watch live sessions and stop password sharing from any browser.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg" variant="hero"><Link to="/register">Start free trial <ArrowRight className="ml-1 h-4 w-4"/></Link></Button>
               <Button asChild size="lg" variant="outline-light"><a href="#features">See how it works</a></Button>
             </div>
-            <a
-              href="/mikrotik-setup-card.pdf"
-              download
-              className="mt-6 inline-flex items-center gap-3 rounded-xl border border-background/20 bg-background/5 hover:bg-background/10 transition-colors px-4 py-3 text-background/90 backdrop-blur-sm group"
-            >
+            <div className="mt-6 inline-flex items-center gap-3 rounded-xl border border-background/20 bg-background/5 px-4 py-3 text-background/90 backdrop-blur-sm">
               <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-secondary/20 text-secondary">
                 <RouterIcon className="h-4 w-4" />
               </span>
-              <span className="flex-1 text-left">
-                <span className="block text-sm font-semibold">MikroTik Setup Card</span>
-                <span className="block text-xs text-background/60">1-page PDF · enable REST &amp; create API user</span>
+              <span className="text-left">
+                <span className="block text-sm font-semibold">One-command router setup</span>
+                <span className="block text-xs text-background/60">Paste it into the MikroTik terminal · done in minutes</span>
               </span>
-              <Download className="h-4 w-4 text-background/70 group-hover:text-background transition-colors" />
-            </a>
+            </div>
             <div className="mt-10 flex flex-wrap gap-6 text-background/60 text-sm">
               <div className="flex items-center gap-2"><Check className="h-4 w-4 text-secondary"/>No credit card</div>
-              <div className="flex items-center gap-2"><Check className="h-4 w-4 text-secondary"/>RouterOS v7 ready</div>
-              <div className="flex items-center gap-2"><Check className="h-4 w-4 text-secondary"/>M-Pesa coming soon</div>
+              <div className="flex items-center gap-2"><Check className="h-4 w-4 text-secondary"/>Works with MikroTik routers</div>
+              <div className="flex items-center gap-2"><Check className="h-4 w-4 text-secondary"/>Pay with M-Pesa</div>
             </div>
           </div>
           <div className="relative hidden lg:block">
@@ -176,7 +171,7 @@ export default function Landing() {
       {/* How it works */}
       <HowItWorks />
 
-      {/* Supported devices */}
+      {/* Supported routers */}
       <SupportedDevices />
 
       {/* Pricing */}
