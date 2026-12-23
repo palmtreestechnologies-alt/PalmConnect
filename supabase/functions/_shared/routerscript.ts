@@ -87,6 +87,27 @@ export function buildSyncSource(p: { baseUrl: string; routerId: string; agentKey
   ].join("\n");
 }
 
+/** Every minute the router reports who is connected: user, and that user's total data so far (one line per device). */
+export function buildUsageSource(p: { baseUrl: string; routerId: string; agentKey: string }): string {
+  if (!/^https:\/\/[A-Za-z0-9.-]+(\/[A-Za-z0-9._\/-]*)?$/.test(p.baseUrl)) throw new Error("bad base url");
+  if (!/^[0-9a-f-]{36}$/.test(p.routerId) || !/^[0-9a-f]{64}$/.test(p.agentKey)) throw new Error("bad id/key");
+  const send = `:do {/tool fetch url=("${p.baseUrl}/usage?id=${p.routerId}&d=" . $items) http-header-field="X-Agent-Key: ${p.agentKey}" check-certificate=no output=none} on-error={}`;
+  return [
+    ':local items ""',
+    ':foreach a in=[/ip hotspot active find] do={',
+    ' :do {',
+    '  :local u [/ip hotspot active get $a user]',
+    '  :local uid [/ip hotspot user find name=$u]',
+    '  :if ([:len $uid] > 0) do={',
+    '   :set items ($items . $u . ":" . [/ip hotspot user get $uid bytes-in] . ":" . [/ip hotspot user get $uid bytes-out] . ",")',
+    '  }',
+    ' } on-error={}',
+    ` :if ([:len $items] > 900) do={${send}; :set items ""}`,
+    '}',
+    `:if ([:len $items] > 0) do={${send}}`,
+  ].join("\n");
+}
+
 /** Interface name meaning "every port except ether1, plus Wi-Fi": a bridge the script builds. */
 export const BRIDGE_IFACE = "palm-bridge";
 
@@ -133,6 +154,10 @@ export function buildSetupScript(p: SetupParams): string {
     '/system scheduler remove [find name=palm-sync]',
     `/system scheduler add name=palm-sync interval=1m start-time=startup on-event="/system script run palm-sync" policy=${POLICY}`,
     '/system script run palm-sync',
+    '/system script remove [find name=palm-usage]',
+    `/system script add name=palm-usage policy=${POLICY} source=${quotedMultiline(buildUsageSource(p))}`,
+    '/system scheduler remove [find name=palm-usage]',
+    `/system scheduler add name=palm-usage interval=1m start-time=startup on-event="/system script run palm-usage" policy=${POLICY}`,
     // Ports join the bridge last: if the connection you pasted this over drops for a moment, setup is already done.
     ...(bridge && p.ssid ? [
       ':put "Palm Connect: turning on the Wi-Fi ..."',

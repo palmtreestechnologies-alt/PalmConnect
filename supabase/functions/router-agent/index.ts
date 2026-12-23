@@ -4,6 +4,7 @@ import { buildSetupScript, formatPull, parseUptime } from "../_shared/routerscri
 // Public endpoints called by the MikroTik itself (no browser JWT): auth is the one-time token or the router's agent key.
 //   GET /router-agent/setup/<token>        -> RouterOS script (also accepts ?t=<token>) (consumes the token, issues the agent key)
 //   GET /router-agent/sync?id=..&c=..      -> header X-Agent-Key; ack + health in, changes out (text)
+//   GET /router-agent/usage?id=..&d=..     -> header X-Agent-Key; connected guests and their data use in
 
 const text = (body: string, status = 200) =>
   new Response(body, { status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
@@ -60,6 +61,22 @@ Deno.serve(async (req) => {
     const { data: pull, error: pullErr } = await supabase.rpc("agent_pull", { _router_id: id, _key: key });
     if (pullErr || !pull) { console.error("pull failed", pullErr?.message); return text("error", 500); }
     return text(formatPull(pull));
+  }
+
+  if (route === "usage") {
+    const id = url.searchParams.get("id") ?? "";
+    const key = req.headers.get("x-agent-key") ?? "";
+    if (!/^[0-9a-f-]{36}$/.test(id) || !/^[0-9a-f]{64}$/.test(key)) return text("unauthorized", 401);
+    // d = "user:bytesIn:bytesOut,user:bytesIn:bytesOut,..." one entry per connected device
+    const rows: { u: string; bi: number; bo: number }[] = [];
+    for (const part of (url.searchParams.get("d") ?? "").split(",").slice(0, 400)) {
+      const m = /^([A-Za-z0-9_.-]{3,32}):(\d{1,15}):(\d{1,15})$/.exec(part);
+      if (m) rows.push({ u: m[1], bi: Number(m[2]), bo: Number(m[3]) });
+    }
+    if (rows.length === 0) return text("ok");
+    const { data: ok, error } = await supabase.rpc("agent_usage", { _router_id: id, _key: key, _rows: rows });
+    if (error) { console.error("usage failed", error.message); return text("error", 500); }
+    return ok ? text("ok") : text("unauthorized", 401);
   }
 
   return text("not found", 404);

@@ -3,7 +3,7 @@ import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-import { Users, UserCheck, Repeat, CalendarClock, MessageSquare, Router as RouterIcon, UserPlus } from "lucide-react";
+import { Users, UserCheck, Repeat, CalendarClock, MessageSquare, Router as RouterIcon, UserPlus, Smartphone, Download } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { format, startOfDay, subDays, differenceInHours } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,6 +15,11 @@ type V = {
 };
 type Sms = { status: string; created_at: string };
 type R = { id: string; status: string | null; last_seen_at: string | null };
+
+type Usage = { voucher_id: string; bytes_in: number; bytes_out: number; devices_online: number | null; last_seen_at: string | null };
+type Busy = { hour: number; avg_devices: number; peak_devices: number };
+const LIVE_MS = 3 * 60 * 1000;
+const fmtBytes = (n: number) => n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${Math.round(n / 1e6)} MB` : n >= 1e3 ? `${Math.round(n / 1e3)} KB` : `${n} B`;
 
 const RANGES = [7, 30, 90] as const;
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -90,6 +95,8 @@ export default function Analytics() {
   const [sms, setSms] = useState<Sms[]>([]);
   const [routers, setRouters] = useState<R[]>([]);
   const [pkgNames, setPkgNames] = useState<Record<string, string>>({});
+  const [usage, setUsage] = useState<Usage[]>([]);
+  const [busy, setBusy] = useState<Busy[]>([]);
 
   useEffect(() => {
     if (!businessId) return;
@@ -97,7 +104,7 @@ export default function Analytics() {
     // Fetch 180 days so "returning guest" can look further back than the chosen range.
     const since = subDays(new Date(), 180).toISOString();
     (async () => {
-      const [v, s, r, p] = await Promise.all([
+      const [v, s, r, p, u, b] = await Promise.all([
         supabase.from("vouchers")
           .select("id,status,created_at,expires_at,used_at,guest_phone,package_id,room,speed_kbps")
           .eq("business_id", businessId).gte("created_at", since)
@@ -105,7 +112,11 @@ export default function Analytics() {
         (supabase as any).from("sms_log").select("status,created_at").eq("business_id", businessId).gte("created_at", since).limit(5000),
         supabase.from("routers").select("id,status,last_seen_at").eq("business_id", businessId),
         supabase.from("packages").select("id,name").eq("business_id", businessId),
+        (supabase as any).from("voucher_usage").select("voucher_id,bytes_in,bytes_out,devices_online,last_seen_at").eq("business_id", businessId).limit(5000),
+        (supabase as any).rpc("usage_by_hour", { _days: 30 }),
       ]);
+      setUsage((u.data as Usage[]) ?? []);
+      setBusy((b.data as Busy[]) ?? []);
       setVouchers((v.data as V[]) ?? []);
       setSms((s.data as Sms[]) ?? []);
       setRouters((r.data as R[]) ?? []);
@@ -113,6 +124,19 @@ export default function Analytics() {
       setLoading(false);
     })();
   }, [businessId]);
+
+  const live = useMemo(() => {
+    const now = Date.now();
+    const on = usage.filter((u) => u.last_seen_at && now - new Date(u.last_seen_at).getTime() < LIVE_MS);
+    const bytes = usage.reduce((a, u) => a + Number(u.bytes_in) + Number(u.bytes_out), 0);
+    const hours = Array.from({ length: 24 }, (_, h) => ({ label: `${h}h`, value: 0 }));
+    busy.forEach((b) => { if (b.hour >= 0 && b.hour < 24) hours[b.hour].value = Math.round(Number(b.avg_devices) * 10) / 10; });
+    return {
+      devices: on.reduce((a, u) => a + (u.devices_online ?? 1), 0),
+      guests: on.length, bytes, hours,
+      hasUsage: usage.length > 0, hasBusy: busy.some((b) => Number(b.avg_devices) > 0),
+    };
+  }, [usage, busy]);
 
   const m = useMemo(() => {
     const now = new Date();
@@ -252,12 +276,14 @@ export default function Analytics() {
               <Kpi icon={RouterIcon} label="Routers online" value={loading ? "–" : `${m.online} of ${routers.length}`} hint={routers.length ? undefined : "Connect your first router"} />
             </div>
 
-            <Card className="p-5 border-dashed border-border bg-transparent">
-              <p className="text-sm font-medium">Coming next: live usage</p>
-              <p className="text-sm text-muted-foreground mt-1">
-                Data used per guest, devices connected and the busiest hours online will appear once your routers start reporting usage. Everything above comes from the logins you register today.
-              </p>
-            </Card>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Kpi icon={Smartphone} label="Devices online now" value={loading ? "–" : live.hasUsage ? live.devices : "–"} hint={live.hasUsage ? `${live.guests} guest${live.guests === 1 ? "" : "s"} connected` : "Appears once a router reports usage"} />
+              <Kpi icon={Download} label="Data used by guests" value={loading ? "–" : live.hasUsage ? fmtBytes(live.bytes) : "–"} hint={live.hasUsage ? "Since each login was created" : "Appears once a router reports usage"} />
+            </div>
+
+            <ChartCard title="Busiest hours online" hint="Average devices connected by hour of day, last 30 days.">
+              {live.hasBusy ? <Bars data={live.hours} /> : <p className="text-sm text-muted-foreground py-8 text-center">Your routers check in every minute. This fills in as guests connect.</p>}
+            </ChartCard>
           </>
         )}
       </div>

@@ -15,6 +15,9 @@ type G = {
   id: string; username: string; status: string; guest_name: string | null; room: string | null; guest_phone: string | null;
   device_limit: number | null; speed_kbps: number | null; used_at: string | null; expires_at: string | null; created_at: string;
 };
+type U = { voucher_id: string; bytes_in: number; bytes_out: number; devices_online: number | null; last_seen_at: string | null };
+const LIVE_MS = 3 * 60 * 1000;
+const fmtBytes = (n: number) => n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${Math.round(n / 1e6)} MB` : n >= 1e3 ? `${Math.round(n / 1e3)} KB` : `${n} B`;
 type Tab = "connected" | "waiting" | "ending";
 
 const TABS: { id: Tab; label: string }[] = [
@@ -29,6 +32,7 @@ const speed = (k: number | null) => (!k ? "No limit" : k >= 1024 ? `${+(k / 1024
 export default function Sessions() {
   const { businessId } = useAuth();
   const [rows, setRows] = useState<G[]>([]);
+  const [usage, setUsage] = useState<Record<string, U>>({});
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<Tab>("connected");
   const [q, setQ] = useState("");
@@ -45,22 +49,26 @@ export default function Sessions() {
       .order("created_at", { ascending: false })
       .limit(1000);
     setRows((data as G[]) ?? []);
+    const { data: u } = await (supabase as any).from("voucher_usage").select("voucher_id,bytes_in,bytes_out,devices_online,last_seen_at").eq("business_id", businessId).limit(2000);
+    setUsage(Object.fromEntries(((u as U[]) ?? []).map((x) => [x.voucher_id, x])));
     setUpdated(new Date());
     setLoading(false);
   }, [businessId]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [load]);
 
   const groups = useMemo(() => {
     const now = Date.now();
     const live = rows.filter((r) => !r.expires_at || new Date(r.expires_at).getTime() > now);
+    const hasReport = Object.keys(usage).length > 0;
+    const online = (r: G) => !!usage[r.id]?.last_seen_at && now - new Date(usage[r.id].last_seen_at!).getTime() < LIVE_MS;
     return {
-      connected: live.filter((r) => r.status === "active"),
-      waiting: live.filter((r) => r.status === "unused"),
+      connected: live.filter((r) => (hasReport ? online(r) : r.status === "active")),
+      waiting: live.filter((r) => r.status === "unused" || (hasReport && r.status === "active" && !online(r))),
       ending: live.filter((r) => r.expires_at && new Date(r.expires_at).getTime() - now <= DAY)
         .sort((a, b) => new Date(a.expires_at!).getTime() - new Date(b.expires_at!).getTime()),
     };
-  }, [rows]);
+  }, [rows, usage]);
 
   const needle = q.trim().toLowerCase();
   const shown = groups[tab].filter((r) => !needle || [r.username, r.guest_name, r.room, r.guest_phone].some((x) => x && x.toLowerCase().includes(needle)));
@@ -122,7 +130,7 @@ export default function Sessions() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Guest</TableHead><TableHead>Phone</TableHead><TableHead>Devices</TableHead><TableHead>Speed</TableHead>
+                  <TableHead>Guest</TableHead><TableHead>Phone</TableHead><TableHead>Devices</TableHead><TableHead>Data used</TableHead><TableHead>Speed</TableHead>
                   <TableHead>{tab === "connected" ? "Connected since" : "Registered"}</TableHead><TableHead>Time left</TableHead>
                 </TableRow>
               </TableHeader>
@@ -134,7 +142,8 @@ export default function Sessions() {
                       <div className="text-xs text-muted-foreground">{r.room ? `Room ${r.room} · ` : ""}<span className="font-mono">{r.username}</span></div>
                     </TableCell>
                     <TableCell className="text-sm">{r.guest_phone ? `+${r.guest_phone}` : "–"}</TableCell>
-                    <TableCell>{r.device_limit ?? 1}</TableCell>
+                    <TableCell>{usage[r.id] && tab === "connected" ? `${usage[r.id].devices_online ?? 1} of ${r.device_limit ?? 1}` : (r.device_limit ?? 1)}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{usage[r.id] ? fmtBytes(Number(usage[r.id].bytes_in) + Number(usage[r.id].bytes_out)) : "–"}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{speed(r.speed_kbps)}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{format(new Date(tab === "connected" && r.used_at ? r.used_at : r.created_at), "d MMM, HH:mm")}</TableCell>
                     <TableCell>
@@ -152,7 +161,7 @@ export default function Sessions() {
         )}
 
         <p className="text-xs text-muted-foreground">
-          {updated ? `Updated ${format(updated, "HH:mm")}. ` : ""}Live device counts and data use will show here once your routers report usage.
+          {updated ? `Updated ${format(updated, "HH:mm")}. ` : ""}Live device counts and data use come from your router every minute.
         </p>
       </div>
     </DashboardLayout>
