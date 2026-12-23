@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { GoogleButton, OrDivider } from "@/components/auth/GoogleButton";
 import { Card } from "@/components/ui/card";
 import { LifeBuoy, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -62,6 +63,9 @@ export default function JoinSupport() {
         <h1 className="font-display text-2xl font-bold">Join the Palm Connect support team</h1>
         {(loading || state === "working") && <Loader2 className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />}
         {!loading && !user && state !== "verify" && (
+          <div className="text-left">
+          <GoogleButton label="Continue with Google" redirectTo={`${window.location.origin}/join/support/${token}`} />
+          <OrDivider />
           <form onSubmit={submit} className="space-y-3 text-left">
             <p className="text-sm text-muted-foreground text-center">{mode === "signup" ? "Create your staff account. It is for working with Palm Connect customers only." : "Sign in to accept the invite."}</p>
             {mode === "signup" && (
@@ -74,6 +78,7 @@ export default function JoinSupport() {
               {mode === "signup" ? "I already have an account" : "I need to create an account"}
             </button>
           </form>
+          </div>
         )}
         {state === "verify" && <p className="text-sm text-muted-foreground">Check your email and confirm your address. The link in that email brings you back here and finishes joining the team.</p>}
         {state === "invalid" && <p className="text-sm text-destructive">This invite link is not valid. It may have expired or already been used. Ask for a new one.</p>}

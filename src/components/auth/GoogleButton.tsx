@@ -13,13 +13,13 @@ const G = (
   </svg>
 );
 
-export function GoogleButton({ label = "Continue with Google" }: { label?: string }) {
+export function GoogleButton({ label = "Continue with Google", redirectTo }: { label?: string; redirectTo?: string }) {
   const [busy, setBusy] = useState(false);
   async function go() {
     setBusy(true);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/welcome` },
+      options: { redirectTo: redirectTo ?? `${window.location.origin}/welcome` },
     });
     if (error) {
       setBusy(false);
