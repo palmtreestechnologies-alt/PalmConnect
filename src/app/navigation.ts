@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Building2, Users, CreditCard,
   Store, Sparkles, Bell, Download, Settings, LifeBuoy, Shield,
-  Router, Ticket, Package, UserCog, Activity, Palette, Brush, ScrollText,
+  Router, Ticket, Package, UserCog, Activity, Brush, ScrollText,
 } from "lucide-react";
 import type { ComponentType } from "react";
 
@@ -28,7 +28,6 @@ export const primaryNav: NavItem[] = [
   { title: "Guest Logins", url: "/dashboard/vouchers", icon: Ticket },
   { title: "Staff Access", url: "/dashboard/staff-access", icon: UserCog },
   { title: "Routers", url: "/dashboard/routers", icon: Router },
-  { title: "Guest Login Page", url: "/dashboard/portal", icon: Palette },
   { title: "Billing", url: "/dashboard/billing", icon: CreditCard },
   { title: "Downloads", url: "/dashboard/downloads", icon: Download },
   { title: "Settings", url: "/dashboard/settings", icon: Settings },

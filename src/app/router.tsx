@@ -15,7 +15,6 @@ const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
 const Welcome = lazy(() => import("@/pages/Welcome"));
 const Settings = lazy(() => import("@/pages/dashboard/Settings"));
-const CaptivePortal = lazy(() => import("@/pages/dashboard/CaptivePortal"));
 const Billing = lazy(() => import("@/pages/dashboard/Billing"));
 const Properties = lazy(() => import("@/pages/dashboard/Properties"));
 const SuperAdmin = lazy(() => import("@/pages/dashboard/SuperAdmin"));
@@ -61,7 +60,7 @@ export function AppRouter() {
         <Route path="/dashboard/analytics" element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard/network-check" element={<Navigate to="/dashboard/routers#roaming" replace />} />
         <Route path="/dashboard/branding" element={<Navigate to="/dashboard/settings?tab=branding" replace />} />
-        <Route path="/dashboard/portal" element={<ProtectedRoute><CaptivePortal /></ProtectedRoute>} />
+        <Route path="/dashboard/portal" element={<Navigate to="/dashboard/settings?tab=portal" replace />} />
         <Route path="/dashboard/logs" element={<ProtectedRoute><Logs /></ProtectedRoute>} />
         <Route path="/dashboard/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
         {/* Foundation stubs — module pages will replace these */}

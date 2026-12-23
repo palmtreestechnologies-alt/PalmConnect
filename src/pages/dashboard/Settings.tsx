@@ -13,12 +13,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Settings as SettingsIcon, Wifi, Loader2, Brush } from "lucide-react";
+import { Settings as SettingsIcon, Wifi, Loader2, Brush, Palette } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { useSearchParams } from "react-router-dom";
 import { BrandingPanel } from "@/pages/dashboard/Branding";
+import CaptivePortalPanel from "@/pages/dashboard/CaptivePortal";
 
 type BusinessSettings = {
   name: string;
@@ -62,7 +63,7 @@ export default function Settings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [params, setParams] = useSearchParams();
-  const tab = ["general", "branding", "hotspot"].includes(params.get("tab") ?? "") ? params.get("tab")! : "general";
+  const tab = ["general", "branding", "portal", "hotspot"].includes(params.get("tab") ?? "") ? params.get("tab")! : "general";
 
   useEffect(() => {
     (async () => {
@@ -130,7 +131,7 @@ export default function Settings() {
               Your business profile, branding and hotspot defaults.
             </p>
           </div>
-          {tab !== "branding" && (
+          {tab !== "branding" && tab !== "portal" && (
             <Button variant="hero" onClick={save} disabled={saving}>
               {saving && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
               Save changes
@@ -145,6 +146,9 @@ export default function Settings() {
             </TabsTrigger>
             <TabsTrigger value="branding" className="gap-1.5">
               <Brush className="h-3.5 w-3.5" /> Branding
+            </TabsTrigger>
+            <TabsTrigger value="portal" className="gap-1.5">
+              <Palette className="h-3.5 w-3.5" /> Guest login page
             </TabsTrigger>
             <TabsTrigger value="hotspot" className="gap-1.5">
               <Wifi className="h-3.5 w-3.5" /> Hotspot
@@ -230,6 +234,11 @@ export default function Settings() {
           {/* BRANDING */}
           <TabsContent value="branding">
             <BrandingPanel />
+          </TabsContent>
+
+          {/* GUEST LOGIN PAGE */}
+          <TabsContent value="portal">
+            <CaptivePortalPanel />
           </TabsContent>
 
           {/* HOTSPOT */}

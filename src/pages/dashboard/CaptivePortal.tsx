@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,7 +35,7 @@ const DEFAULTS: Biz = {
   captive_portal_language: "en",
 };
 
-export default function CaptivePortal() {
+export default function CaptivePortalPanel() {
   const { businessId } = useAuth();
   const [biz, setBiz] = useState<Biz>(DEFAULTS);
   const [loading, setLoading] = useState(true);
@@ -76,19 +75,14 @@ export default function CaptivePortal() {
   }
 
   if (loading) {
-    return (
-      <DashboardLayout>
-        <div className="flex items-center justify-center py-24"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
-      </DashboardLayout>
-    );
+    return <div className="flex items-center justify-center py-24"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
   }
 
   return (
-    <DashboardLayout>
-      <div className="space-y-6 max-w-[1400px] mx-auto">
+      <div className="space-y-6">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
-            <h1 className="font-display text-2xl md:text-3xl font-bold">Guest login page</h1>
+            <h2 className="font-display text-lg font-semibold">Guest login page</h2>
             <p className="text-sm text-muted-foreground">Customize what guests see when they connect.</p>
           </div>
           <div className="flex gap-2">
@@ -179,6 +173,5 @@ export default function CaptivePortal() {
           </Card>
         </div>
       </div>
-    </DashboardLayout>
   );
 }
