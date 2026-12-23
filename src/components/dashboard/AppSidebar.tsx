@@ -4,7 +4,7 @@ import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
   SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar,
 } from "@/components/ui/sidebar";
-import { ChevronDown, Router as RouterIcon, Shield } from "lucide-react";
+import { ChevronDown, Router as RouterIcon, Shield, LifeBuoy } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { useAuth } from "@/hooks/useAuth";
 import { useBrand } from "@/components/brand/BrandingProvider";
@@ -103,6 +103,14 @@ export function AppSidebar() {
           </SidebarGroupLabel>
           <SidebarGroupContent><SidebarMenu>{primaryNav.map(renderItem)}</SidebarMenu></SidebarGroupContent>
         </SidebarGroup>
+        {(hasRole("support") || hasRole("super_admin")) && (
+          <SidebarGroup>
+            <SidebarGroupLabel className="text-secondary uppercase text-[10px] tracking-widest px-3 flex items-center gap-1">
+              <LifeBuoy className="h-3 w-3"/>Support
+            </SidebarGroupLabel>
+            <SidebarGroupContent><SidebarMenu>{renderLeaf({ title: "Customer accounts", url: "/support", icon: LifeBuoy })}</SidebarMenu></SidebarGroupContent>
+          </SidebarGroup>
+        )}
         {hasRole("super_admin") && (
           <SidebarGroup>
             <SidebarGroupLabel className="text-secondary uppercase text-[10px] tracking-widest px-3 flex items-center gap-1">

@@ -5,9 +5,52 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Shield, TrendingUp, Users, Sparkles, Loader2 } from "lucide-react";
+import { Shield, TrendingUp, Users, Sparkles, Loader2, LifeBuoy } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+
+function SupportTeam() {
+  const [team, setTeam] = useState<{ user_id: string; email: string | null; full_name: string | null; since: string }[]>([]);
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function load() {
+    const { data } = await (supabase as any).rpc("admin_list_support");
+    setTeam(data ?? []);
+  }
+  useEffect(() => { load(); }, []);
+  async function set(e: string, on: boolean) {
+    setBusy(true);
+    const { data, error } = await (supabase as any).rpc("admin_set_support", { _email: e, _on: on });
+    setBusy(false);
+    if (error) return toast({ title: error.message, variant: "destructive" });
+    if (data !== "added" && data !== "removed") return toast({ title: String(data), variant: "destructive" });
+    toast({ title: on ? "Added to the support team" : "Removed from the support team" });
+    setEmail(""); load();
+  }
+  return (
+    <Card className="p-5 bg-card-grad space-y-4">
+      <div>
+        <h2 className="font-display font-semibold text-lg flex items-center gap-2"><LifeBuoy className="h-4 w-4 text-secondary" />Support team</h2>
+        <p className="text-xs text-muted-foreground">Support people can open any customer's account for a 2-hour recorded session. They cannot see this page, change plans or add other support people.</p>
+      </div>
+      <div className="flex gap-2 max-w-md">
+        <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email of an existing account" aria-label="Support person's email" />
+        <Button onClick={() => set(email, true)} disabled={busy || !email.includes("@")}>Add</Button>
+      </div>
+      {team.length === 0 ? <p className="text-sm text-muted-foreground">No support people yet.</p> : (
+        <ul className="divide-y divide-border">
+          {team.map((m) => (
+            <li key={m.user_id} className="flex items-center justify-between py-2 text-sm">
+              <span>{m.full_name ? `${m.full_name} · ` : ""}{m.email ?? m.user_id}</span>
+              <Button size="sm" variant="outline" disabled={busy || !m.email} onClick={() => m.email && set(m.email, false)}>Remove</Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
 
 export default function SuperAdmin() {
   const [loading, setLoading] = useState(true);
@@ -62,6 +105,8 @@ export default function SuperAdmin() {
           <Card className="p-5 bg-card-grad"><p className="text-xs text-muted-foreground uppercase tracking-widest flex items-center gap-1.5"><Sparkles className="h-3 w-3"/>Pending upgrades</p><p className="font-display text-3xl font-bold mt-1">{upgrades}</p></Card>
           <Card className="p-5 bg-card-grad"><p className="text-xs text-muted-foreground uppercase tracking-widest">Total businesses</p><p className="font-display text-3xl font-bold mt-1">{rows.length}</p></Card>
         </div>
+
+        <SupportTeam />
 
         <Card className="bg-card-grad overflow-hidden">
           <div className="p-5 border-b border-border"><h2 className="font-display font-semibold">All businesses</h2></div>

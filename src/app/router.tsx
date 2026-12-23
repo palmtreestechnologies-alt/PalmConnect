@@ -18,6 +18,7 @@ const Settings = lazy(() => import("@/pages/dashboard/Settings"));
 const Billing = lazy(() => import("@/pages/dashboard/Billing"));
 const Properties = lazy(() => import("@/pages/dashboard/Properties"));
 const SuperAdmin = lazy(() => import("@/pages/dashboard/SuperAdmin"));
+const Support = lazy(() => import("@/pages/Support"));
 const WifiSelfCare = lazy(() => import("@/pages/public/WifiSelfCare"));
 const Checkout = lazy(() => import("@/pages/Checkout"));
 const CheckoutReturn = lazy(() => import("@/pages/CheckoutReturn"));
@@ -69,6 +70,7 @@ export function AppRouter() {
         <Route path="/dashboard/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
         <Route path="/dashboard/downloads" element={<ProtectedRoute><Downloads /></ProtectedRoute>} />
         <Route path="/dashboard/help" element={<ProtectedRoute><HelpCenter /></ProtectedRoute>} />
+        <Route path="/support" element={<ProtectedRoute role="support"><Support /></ProtectedRoute>} />
         <Route path="/admin" element={<ProtectedRoute role="super_admin"><SuperAdmin /></ProtectedRoute>} />
         <Route path="*" element={<NotFound />} />
       </Routes>

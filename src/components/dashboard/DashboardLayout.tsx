@@ -30,6 +30,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { Footer } from "@/components/Footer";
 import { TrialBanner } from "@/components/TrialBanner";
 import { ReadOnlyGuard } from "@/components/ReadOnlyGuard";
+import { SupportBanner } from "./SupportBanner";
 
 export function DashboardLayout({ children }: { children: ReactNode }) {
   const { signOut, user, roles } = useAuth();
@@ -125,6 +126,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
               </DropdownMenu>
             </div>
           </header>
+          <SupportBanner />
           <TrialBanner />
           <ReadOnlyGuard />
           <main className="flex-1 p-4 md:p-8 overflow-auto">{children}</main>
