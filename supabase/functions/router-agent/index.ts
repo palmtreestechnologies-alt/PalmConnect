@@ -1,9 +1,11 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
 import { buildSetupScript, formatPull, parseUptime } from "../_shared/routerscript.ts";
+import { buildLoginHtml, buildStatusHtml } from "../_shared/portal.ts";
 
 // Public endpoints called by the MikroTik itself (no browser JWT): auth is the one-time token or the router's agent key.
 //   GET /router-agent/setup/<token>        -> RouterOS script (also accepts ?t=<token>) (consumes the token, issues the agent key)
 //   GET /router-agent/sync?id=..&c=..      -> header X-Agent-Key; ack + health in, changes out (text)
+//   GET /router-agent/portal?id=..&f=login|status -> header X-Agent-Key; the branded guest page (HTML) for that router's business
 //   GET /router-agent/usage?id=..&d=..     -> header X-Agent-Key; connected guests and their data use in
 
 const text = (body: string, status = 200) =>
@@ -77,6 +79,36 @@ Deno.serve(async (req) => {
     const { data: ok, error } = await supabase.rpc("agent_usage", { _router_id: id, _key: key, _rows: rows });
     if (error) { console.error("usage failed", error.message); return text("error", 500); }
     return ok ? text("ok") : text("unauthorized", 401);
+  }
+
+  if (route === "portal") {
+    const id = url.searchParams.get("id") ?? "";
+    const key = req.headers.get("x-agent-key") ?? "";
+    const file = url.searchParams.get("f") === "status" ? "status" : "login";
+    if (!/^[0-9a-f-]{36}$/.test(id) || !/^[0-9a-f]{64}$/.test(key)) return text("unauthorized", 401);
+    const { data, error } = await supabase.rpc("agent_portal", { _router_id: id, _key: key });
+    if (error) { console.error("portal failed", error.message); return text("error", 500); }
+    if (!data) return text("unauthorized", 401);
+    // The guest cannot reach the internet before login, so the logo travels inside the page.
+    let logo: string | null = null;
+    if (typeof data.logo === "string" && /^https:\/\//.test(data.logo)) {
+      try {
+        const r = await fetch(data.logo, { signal: AbortSignal.timeout(4000) });
+        const type = (r.headers.get("content-type") ?? "").split(";")[0].trim();
+        const buf = new Uint8Array(await r.arrayBuffer());
+        if (r.ok && /^image\/(png|jpeg|webp|gif)$/.test(type) && buf.length > 0 && buf.length <= 90_000) {
+          let bin = ""; for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode(...buf.subarray(i, i + 8192));
+          logo = `data:${type};base64,${btoa(bin)}`;
+        }
+      } catch (_) { /* no logo: the page shows the business initial */ }
+    }
+    const biz = {
+      name: String(data.name ?? "Wi-Fi").slice(0, 80), logo, color: String(data.color ?? ""), welcome: data.welcome ?? null,
+      terms: data.terms ?? null, redirect: data.redirect ?? null, template: String(data.template ?? ""),
+      language: String(data.language ?? "en"), supportPhone: data.supportPhone ?? null,
+    };
+    const html = file === "status" ? buildStatusHtml(biz, "router") : buildLoginHtml(biz, "router");
+    return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
   }
 
   return text("not found", 404);

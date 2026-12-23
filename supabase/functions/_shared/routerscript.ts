@@ -111,6 +111,20 @@ export function buildUsageSource(p: { baseUrl: string; routerId: string; agentKe
   ].join("\n");
 }
 
+/** Pulls the branded guest login and "connected" pages into the hotspot folder. A failed download leaves the current page alone. */
+export function buildPortalSource(p: { baseUrl: string; routerId: string; agentKey: string }): string {
+  if (!/^https:\/\/[A-Za-z0-9.-]+(\/[A-Za-z0-9._\/-]*)?$/.test(p.baseUrl)) throw new Error("bad base url");
+  if (!/^[0-9a-f-]{36}$/.test(p.routerId) || !/^[0-9a-f]{64}$/.test(p.agentKey)) throw new Error("bad id/key");
+  const get = (f: string, file: string) =>
+    `:do {/tool fetch url="${p.baseUrl}/portal?id=${p.routerId}&f=${f}" http-header-field="X-Agent-Key: ${p.agentKey}" check-certificate=no dst-path=($dir . "/${file}") output=file} on-error={:log warning "Palm Connect: could not update the guest ${f} page"}`;
+  return [
+    ':local dir "hotspot"',
+    ':do {:set dir [/ip hotspot profile get [find name=palm-profile] html-directory]} on-error={}',
+    get("login", "login.html"),
+    get("status", "status.html"),
+  ].join("\n");
+}
+
 /** Interface name meaning "every port except ether1, plus Wi-Fi": a bridge the script builds. */
 export const BRIDGE_IFACE = "palm-bridge";
 
@@ -166,6 +180,12 @@ export function buildSetupScript(p: SetupParams): string {
     '/system scheduler remove [find name=palm-sync]',
     `/system scheduler add name=palm-sync interval=1m start-time=startup on-event="/system script run palm-sync" policy=${POLICY}`,
     '/system script run palm-sync',
+    '/system script remove [find name=palm-portal]',
+    `/system script add name=palm-portal policy=${POLICY} source=${quotedMultiline(buildPortalSource(p))}`,
+    '/system scheduler remove [find name=palm-portal]',
+    `/system scheduler add name=palm-portal interval=5m start-time=startup on-event="/system script run palm-portal" policy=${POLICY}`,
+    ':put "Palm Connect: installing your guest login page ..."',
+    ':do {/system script run palm-portal} on-error={}',
     '/system script remove [find name=palm-usage]',
     `/system script add name=palm-usage policy=${POLICY} source=${quotedMultiline(buildUsageSource(p))}`,
     '/system scheduler remove [find name=palm-usage]',

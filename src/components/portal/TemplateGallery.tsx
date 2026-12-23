@@ -1,76 +1,39 @@
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PORTAL_TEMPLATES } from "@/lib/portalHtml";
+import { PortalPreview } from "./PortalPreview";
 
-const TEMPLATES = [
-  { id: "monochrome", name: "Monochrome", desc: "Clean, branded login form on a neutral background." },
-  { id: "palm-hero", name: "Palm Hero", desc: "Logo + immersive emerald gradient — great for hotels & cafes." },
-  { id: "voucher-first", name: "Voucher First", desc: "Big code input — perfect for paid voucher hotspots." },
-];
+type Brand = { primaryColor: string; logoUrl?: string | null; businessName: string; language: string; supportPhone?: string | null };
 
-export function TemplateGallery({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+/** Each option is drawn with the real page code, using this business's own logo, name and colour. */
+export function TemplateGallery({ value, onChange, brand }: { value: string; onChange: (v: string) => void; brand: Brand }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-      {TEMPLATES.map((t) => {
-        const active = value === t.id;
+    <div className="grid grid-cols-2 xl:grid-cols-4 gap-3" role="radiogroup" aria-label="Login page layout">
+      {PORTAL_TEMPLATES.map((t) => {
+        const active = value === t.id || (!PORTAL_TEMPLATES.some((x) => x.id === value) && t.id === "monochrome");
         return (
           <button
             key={t.id}
             type="button"
+            role="radio"
+            aria-checked={active}
             onClick={() => onChange(t.id)}
             className={cn(
-              "text-left rounded-lg border-2 p-3 transition-all relative",
-              active
-                ? "border-secondary bg-secondary/5 shadow-card"
-                : "border-border hover:border-secondary/40 hover:bg-muted/30"
+              "text-left rounded-lg border-2 p-2.5 transition-all relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary",
+              active ? "border-secondary bg-secondary/5 shadow-card" : "border-border hover:border-secondary/40 hover:bg-muted/30"
             )}
           >
             {active && (
-              <div className="absolute top-2 right-2 h-5 w-5 rounded-full bg-secondary text-secondary-foreground flex items-center justify-center">
+              <div className="absolute top-2 right-2 z-10 h-5 w-5 rounded-full bg-secondary text-secondary-foreground flex items-center justify-center">
                 <Check className="h-3 w-3" />
               </div>
             )}
-            <Thumbnail id={t.id} />
-            <div className="font-semibold text-sm mt-3">{t.name}</div>
+            <PortalPreview template={t.id} width={112} {...brand} />
+            <div className="font-semibold text-sm mt-2.5">{t.name}</div>
             <div className="text-[11px] text-muted-foreground leading-snug">{t.desc}</div>
           </button>
         );
       })}
-    </div>
-  );
-}
-
-function Thumbnail({ id }: { id: string }) {
-  if (id === "palm-hero") {
-    return (
-      <div className="aspect-[3/2] rounded-md bg-gradient-to-br from-slate-900 via-emerald-900 to-emerald-600 relative overflow-hidden">
-        <div className="absolute bottom-2 left-2 right-2 space-y-1">
-          <div className="h-1.5 w-2/3 bg-white/40 rounded" />
-          <div className="h-3 w-full bg-white/15 rounded" />
-          <div className="h-3 w-full bg-white/15 rounded" />
-          <div className="h-2.5 w-1/2 bg-secondary rounded" />
-        </div>
-      </div>
-    );
-  }
-  if (id === "voucher-first") {
-    return (
-      <div className="aspect-[3/2] rounded-md bg-background border border-border relative overflow-hidden">
-        <div className="h-3 bg-primary" />
-        <div className="p-2 space-y-1.5">
-          <div className="h-1 w-1/2 bg-muted-foreground/30 rounded mx-auto" />
-          <div className="h-6 mt-1 border-2 border-dashed border-muted-foreground/30 rounded" />
-          <div className="h-2.5 bg-secondary rounded" />
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div className="aspect-[3/2] rounded-md bg-background border border-border p-2 space-y-1.5">
-      <div className="h-1.5 w-1/3 bg-foreground/40 rounded" />
-      <div className="h-1 w-1/2 bg-muted-foreground/30 rounded" />
-      <div className="h-2 mt-2 bg-muted rounded" />
-      <div className="h-2 bg-muted rounded" />
-      <div className="h-2.5 bg-primary rounded" />
     </div>
   );
 }

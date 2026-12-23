@@ -134,9 +134,10 @@ export default function CaptivePortalPanel() {
             <TemplateGallery
               value={biz.captive_portal_template}
               onChange={(v) => setBiz({ ...biz, captive_portal_template: v })}
+              brand={{ primaryColor: biz.primary_color, logoUrl: biz.logo_url, businessName: biz.name, language: biz.captive_portal_language, supportPhone: biz.support_phone }}
             />
             <p className="text-xs text-muted-foreground">
-              Logo and colors come from <Link to="/dashboard/settings?tab=branding" className="font-medium underline underline-offset-2">Branding</Link>. The help line comes from your support phone in <Link to="/dashboard/settings?tab=general" className="font-medium underline underline-offset-2">General</Link>.
+              Logo and colour come from <Link to="/dashboard/settings?tab=branding" className="font-medium underline underline-offset-2">Branding</Link>. The help line comes from your support phone in <Link to="/dashboard/settings?tab=general" className="font-medium underline underline-offset-2">General</Link>.
             </p>
           </Card>
 
@@ -231,9 +232,11 @@ export default function CaptivePortalPanel() {
             logoUrl={biz.logo_url}
             businessName={biz.name}
             welcomeMessage={biz.welcome_message}
+            termsAndConditions={biz.terms_and_conditions}
+            redirectUrl={redirectOk ? biz.redirect_url_after_purchase : null}
             language={biz.captive_portal_language}
             supportPhone={biz.support_phone}
-            showTerms={!!(biz.terms_and_conditions ?? "").trim()}
+            width={280}
             connected={step === "connected"}
           />
         </Card>
