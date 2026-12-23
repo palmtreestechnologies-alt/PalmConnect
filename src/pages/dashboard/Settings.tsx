@@ -4,15 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Settings as SettingsIcon, Wifi, Loader2, Brush, Palette } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -94,15 +86,10 @@ export default function Settings() {
         name: form.name,
         email: form.email,
         phone: form.phone,
-        welcome_message: form.welcome_message,
         support_phone: form.support_phone,
         support_email: form.support_email,
-        terms_and_conditions: form.terms_and_conditions,
         hotspot_username_prefix: form.hotspot_username_prefix || "P",
-        captive_portal_template: form.captive_portal_template,
-        captive_portal_language: form.captive_portal_language,
         voucher_expiry_days: form.voucher_expiry_days,
-        redirect_url_after_purchase: form.redirect_url_after_purchase,
         prune_inactive_after_days: form.prune_inactive_after_days,
       })
       .eq("id", businessId);
@@ -177,7 +164,7 @@ export default function Settings() {
               <div>
                 <h2 className="font-display font-semibold text-lg">Contact</h2>
                 <p className="text-xs text-muted-foreground">
-                  Shown to your guests on the captive portal and in support links.
+                  Shown to guests on the login page as a help line.
                 </p>
               </div>
               <div className="grid sm:grid-cols-2 gap-4">
@@ -215,20 +202,6 @@ export default function Settings() {
               </div>
             </Card>
 
-            <Card className="p-6 bg-card-grad space-y-3">
-              <div>
-                <h2 className="font-display font-semibold text-lg">Terms & Conditions</h2>
-                <p className="text-xs text-muted-foreground">
-                  Shown to guests before they connect.
-                </p>
-              </div>
-              <Textarea
-                rows={6}
-                value={form.terms_and_conditions ?? ""}
-                onChange={(e) => update("terms_and_conditions", e.target.value)}
-                placeholder="By connecting to this WiFi network you agree to..."
-              />
-            </Card>
           </TabsContent>
 
           {/* BRANDING */}
@@ -265,40 +238,6 @@ export default function Settings() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>Captive portal template</Label>
-                  <Select
-                    value={form.captive_portal_template}
-                    onValueChange={(v) => update("captive_portal_template", v)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="monochrome">Monochrome</SelectItem>
-                      <SelectItem value="emerald">Emerald (branded)</SelectItem>
-                      <SelectItem value="photo">Photo background</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label>Portal language</Label>
-                  <Select
-                    value={form.captive_portal_language}
-                    onValueChange={(v) => update("captive_portal_language", v)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="en">English</SelectItem>
-                      <SelectItem value="sw">Swahili</SelectItem>
-                      <SelectItem value="fr">French</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-1.5">
                   <Label>Prune inactive users after (days)</Label>
                   <Input
                     type="number"
@@ -332,31 +271,9 @@ export default function Settings() {
                   </p>
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label>Redirect URL after purchase</Label>
-                  <Input
-                    value={form.redirect_url_after_purchase ?? ""}
-                    onChange={(e) => update("redirect_url_after_purchase", e.target.value)}
-                    placeholder="https://www.google.com"
-                  />
-                </div>
               </div>
             </Card>
 
-            <Card className="p-6 bg-card-grad space-y-3">
-              <div>
-                <h2 className="font-display font-semibold text-lg">Welcome message</h2>
-                <p className="text-xs text-muted-foreground">
-                  Greeting shown on the captive portal.
-                </p>
-              </div>
-              <Textarea
-                rows={3}
-                value={form.welcome_message ?? ""}
-                onChange={(e) => update("welcome_message", e.target.value)}
-                placeholder="Karibu! Enjoy fast WiFi on us."
-              />
-            </Card>
           </TabsContent>
 
         </Tabs>

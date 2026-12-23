@@ -7,17 +7,37 @@ type Props = {
   businessName: string;
   welcomeMessage?: string | null;
   language: string;
+  supportPhone?: string | null;
+  showTerms?: boolean;
+  connected?: boolean;
 };
 
-const LABELS: Record<string, { headline: string; sub: string; cta: string; user: string; pass: string; terms: string }> = {
-  en: { headline: "Welcome", sub: "Connect to free Wi-Fi", cta: "Connect", user: "Voucher code", pass: "Password", terms: "By connecting you accept our terms." },
-  sw: { headline: "Karibu", sub: "Unganisha kwenye Wi-Fi", cta: "Unganisha", user: "Nambari ya vocha", pass: "Nenosiri", terms: "Kwa kuunganisha unakubali masharti yetu." },
-  fr: { headline: "Bienvenue", sub: "Connectez-vous au Wi-Fi", cta: "Se connecter", user: "Code voucher", pass: "Mot de passe", terms: "En vous connectant, vous acceptez nos conditions." },
+const LABELS: Record<string, { headline: string; sub: string; cta: string; user: string; pass: string; terms: string; help: string; ok: string; okSub: string }> = {
+  en: { headline: "Welcome", sub: "Connect to free Wi-Fi", cta: "Connect", user: "Voucher code", pass: "Password", terms: "By connecting you accept our terms.", help: "Need help? Call", ok: "You are connected", okSub: "Enjoy the Wi-Fi." },
+  sw: { headline: "Karibu", sub: "Unganisha kwenye Wi-Fi", cta: "Unganisha", user: "Nambari ya vocha", pass: "Nenosiri", terms: "Kwa kuunganisha unakubali masharti yetu.", help: "Unahitaji msaada? Piga", ok: "Umeunganishwa", okSub: "Furahia Wi-Fi." },
+  fr: { headline: "Bienvenue", sub: "Connectez-vous au Wi-Fi", cta: "Se connecter", user: "Code voucher", pass: "Mot de passe", terms: "En vous connectant, vous acceptez nos conditions.", help: "Besoin d'aide ? Appelez", ok: "Vous êtes connecté", okSub: "Profitez du Wi-Fi." },
 };
 
-export function PortalPreview({ template, primaryColor, logoUrl, businessName, welcomeMessage, language }: Props) {
+export function PortalPreview({ template, primaryColor, logoUrl, businessName, welcomeMessage, language, supportPhone, showTerms = true, connected = false }: Props) {
   const t = LABELS[language] ?? LABELS.en;
   const headline = welcomeMessage || `${t.headline}, ${businessName}`;
+  const footer = (
+    <div className="text-center space-y-0.5">
+      {supportPhone && <p className="text-[9px] opacity-70">{t.help} {supportPhone}</p>}
+      {showTerms && <p className="text-[9px] opacity-60">{t.terms}</p>}
+    </div>
+  );
+
+  if (connected) {
+    return (
+      <div className="rounded-xl overflow-hidden border border-border shadow-card aspect-[9/16] max-w-[280px] mx-auto bg-background flex flex-col items-center justify-center text-center p-6 gap-3">
+        {logoUrl ? <img src={logoUrl} className="h-12 w-12 object-contain" alt="" /> : <div style={{ background: primaryColor }} className="h-12 w-12 rounded-xl flex items-center justify-center"><Wifi className="h-6 w-6 text-white" /></div>}
+        <h2 className="text-lg font-bold">{t.ok}</h2>
+        <p className="text-xs text-muted-foreground">{t.okSub}</p>
+        <p className="text-[10px] text-muted-foreground">{businessName}</p>
+      </div>
+    );
+  }
 
   if (template === "palm-hero") {
     return (
@@ -38,7 +58,7 @@ export function PortalPreview({ template, primaryColor, logoUrl, businessName, w
               <div className="h-7 rounded bg-white/15" />
               <button style={{ background: primaryColor }} className="w-full py-2 rounded text-xs font-semibold mt-1">{t.cta}</button>
             </div>
-            <p className="text-[9px] opacity-60">{t.terms}</p>
+            {footer}
           </div>
         </div>
       </div>
@@ -62,7 +82,7 @@ export function PortalPreview({ template, primaryColor, logoUrl, businessName, w
             </div>
             <button style={{ background: primaryColor }} className="w-full py-2.5 rounded-lg text-sm font-semibold text-white">{t.cta}</button>
           </div>
-          <p className="text-[9px] text-muted-foreground text-center mt-auto">{t.terms}</p>
+          <div className="mt-auto text-muted-foreground">{footer}</div>
         </div>
       </div>
     );
@@ -91,7 +111,7 @@ export function PortalPreview({ template, primaryColor, logoUrl, businessName, w
           </div>
           <button style={{ background: primaryColor }} className="w-full py-2 rounded text-sm font-semibold text-white">{t.cta}</button>
         </div>
-        <p className="text-[9px] text-muted-foreground text-center mt-auto">{t.terms}</p>
+        <div className="mt-auto text-muted-foreground">{footer}</div>
       </div>
     </div>
   );
