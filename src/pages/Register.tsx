@@ -64,7 +64,8 @@ export default function Register() {
     // Auto-confirmed: session exists -> straight to checkout. Otherwise -> verify email.
     if (data.session) {
       toast.success("Welcome to Palm Hospitality");
-      navigate("/dashboard");
+      const invite = localStorage.getItem("pendingSupportInvite");
+      navigate(invite ? `/join/support/${encodeURIComponent(invite)}` : "/dashboard");
     } else {
       toast.success("Account created — check your email to verify, then log in to start your 10-day free trial.");
       navigate("/login");

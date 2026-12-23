@@ -14,9 +14,32 @@ function SupportTeam() {
   const [team, setTeam] = useState<{ user_id: string; email: string | null; full_name: string | null; since: string }[]>([]);
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
+  const [invites, setInvites] = useState<{ token: string; email: string | null; expires_at: string }[]>([]);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const link = (t: string) => `${window.location.origin}/join/support/${t}`;
   async function load() {
-    const { data } = await (supabase as any).rpc("admin_list_support");
+    const [{ data }, { data: inv }] = await Promise.all([
+      (supabase as any).rpc("admin_list_support"),
+      (supabase as any).rpc("admin_list_support_invites"),
+    ]);
     setTeam(data ?? []);
+    setInvites(inv ?? []);
+  }
+  async function newInvite() {
+    setBusy(true);
+    const { data, error } = await (supabase as any).rpc("admin_create_support_invite", { _email: inviteEmail });
+    setBusy(false);
+    if (error) return toast({ title: error.message, variant: "destructive" });
+    try { await navigator.clipboard.writeText(link(data)); toast({ title: "Invite link copied", description: "Send it to your teammate. It works once and expires in 7 days." }); }
+    catch { toast({ title: "Invite created", description: "Copy it from the list below." }); }
+    setInviteEmail(""); load();
+  }
+  async function copy(t: string) {
+    try { await navigator.clipboard.writeText(link(t)); toast({ title: "Link copied" }); } catch { toast({ title: link(t) }); }
+  }
+  async function revoke(t: string) {
+    await (supabase as any).rpc("admin_revoke_support_invite", { _token: t });
+    load();
   }
   useEffect(() => { load(); }, []);
   async function set(e: string, on: boolean) {
@@ -34,9 +57,32 @@ function SupportTeam() {
         <h2 className="font-display font-semibold text-lg flex items-center gap-2"><LifeBuoy className="h-4 w-4 text-secondary" />Support team</h2>
         <p className="text-xs text-muted-foreground">Support people can open any customer's account for a 2-hour recorded session. They cannot see this page, change plans or add other support people.</p>
       </div>
-      <div className="flex gap-2 max-w-md">
-        <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email of an existing account" aria-label="Support person's email" />
-        <Button onClick={() => set(email, true)} disabled={busy || !email.includes("@")}>Add</Button>
+      <div className="space-y-2 max-w-xl">
+        <p className="text-sm font-medium">Invite by link</p>
+        <div className="flex gap-2">
+          <Input type="email" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} placeholder="Their email (optional, locks the link to it)" aria-label="Email to lock the invite to" />
+          <Button onClick={newInvite} disabled={busy}>Create invite link</Button>
+        </div>
+        {invites.length > 0 && (
+          <ul className="divide-y divide-border rounded-md border border-border">
+            {invites.map((i) => (
+              <li key={i.token} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
+                <span className="truncate">{i.email ?? "Anyone with the link"} · expires {new Date(i.expires_at).toLocaleDateString()}</span>
+                <span className="flex gap-2 shrink-0">
+                  <Button size="sm" variant="outline" onClick={() => copy(i.token)}>Copy link</Button>
+                  <Button size="sm" variant="ghost" onClick={() => revoke(i.token)}>Revoke</Button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="space-y-2 max-w-xl">
+        <p className="text-sm font-medium">Or add someone who already has an account</p>
+        <div className="flex gap-2">
+          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email of an existing account" aria-label="Support person's email" />
+          <Button variant="outline" onClick={() => set(email, true)} disabled={busy || !email.includes("@")}>Add</Button>
+        </div>
       </div>
       {team.length === 0 ? <p className="text-sm text-muted-foreground">No support people yet.</p> : (
         <ul className="divide-y divide-border">

@@ -32,8 +32,11 @@ export default function Login() {
     setLoading(false);
     if (error) { toast.error(error.message); return; }
     toast.success("Welcome back");
+    const invite = localStorage.getItem("pendingSupportInvite");
     const pending = localStorage.getItem("pendingPlan");
-    if (pending) {
+    if (invite) {
+      navigate(`/join/support/${encodeURIComponent(invite)}`);
+    } else if (pending) {
       localStorage.removeItem("pendingPlan");
       navigate(`/checkout?plan=${encodeURIComponent(pending)}`);
     } else {
