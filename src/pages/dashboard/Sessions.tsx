@@ -137,7 +137,7 @@ export default function SessionsPanel() {
                   <TableRow key={r.id}>
                     <TableCell>
                       <div className="font-medium">{r.guest_name || r.username}</div>
-                      <div className="text-xs text-muted-foreground">{r.room ? `Room ${r.room} · ` : ""}<span className="font-mono">{r.username}</span></div>
+                      <div className="text-xs text-muted-foreground">{r.room ? `${r.room} · ` : ""}<span className="font-mono">{r.username}</span></div>
                     </TableCell>
                     <TableCell className="text-sm">{r.guest_phone ? `+${r.guest_phone}` : "–"}</TableCell>
                     <TableCell>{usage[r.id] && tab === "connected" ? `${usage[r.id].devices_online ?? 1} of ${r.device_limit ?? 1}` : (r.device_limit ?? 1)}</TableCell>

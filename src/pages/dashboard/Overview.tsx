@@ -106,7 +106,7 @@ export default function Overview() {
                 <li key={g.id} className="flex items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
                     <p className="text-sm font-medium truncate">{g.guest_name || (g.guest_phone ? `+${g.guest_phone}` : g.username)}</p>
-                    <p className="text-xs text-muted-foreground">{g.room ? `Room ${g.room} · ` : ""}Registered {formatDistanceToNowStrict(new Date(g.created_at))} ago</p>
+                    <p className="text-xs text-muted-foreground">{g.room ? `${g.room} · ` : ""}Registered {formatDistanceToNowStrict(new Date(g.created_at))} ago</p>
                   </div>
                   <span className="text-xs text-muted-foreground shrink-0">
                     {g.status === "expired" ? "Expired" : g.expires_at ? `${formatDistanceToNowStrict(new Date(g.expires_at))} left` : g.status}

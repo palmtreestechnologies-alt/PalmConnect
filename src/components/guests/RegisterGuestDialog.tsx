@@ -13,8 +13,8 @@ import {
   generatePassword, generateUsername, normalizePhone, sendGuestSms, SPEED_OPTIONS, stayToMs, STAY_LIMITS, type StayUnit,
 } from "@/lib/guestLogin";
 
-type Issued = { id: string; username: string; password: string; phone: string; devices: number; expires: string };
-const FORM0 = { phone: "", devices: "1", amount: "1", unit: "days" as StayUnit, speed: "none" };
+type Issued = { id: string; username: string; password: string; phone: string; devices: number; expires: string; room: string };
+const FORM0 = { phone: "", room: "", devices: "1", amount: "1", unit: "days" as StayUnit, speed: "none" };
 
 /** One-step guest registration: phone, devices, stay. Username and password are generated. */
 export function RegisterGuestDialog({
@@ -49,14 +49,14 @@ export function RegisterGuestDialog({
       const row = {
         business_id: businessId, created_by: user?.id, status: "unused", expires_at: expires,
         username: generateUsername(), password: generatePassword(),
-        guest_phone: phone, device_limit: devices,
+        guest_phone: phone, device_limit: devices, room: form.room.trim() || null,
         speed_kbps: SPEED_OPTIONS.find((o) => o.value === form.speed)?.kbps ?? null,
       };
       const { data, error } = await supabase.from("vouchers").insert(row).select("id").single();
       if (!error && data) {
         setSaving(false);
         setTexted(false);
-        setIssued({ id: data.id, username: row.username, password: row.password, phone, devices, expires });
+        setIssued({ id: data.id, username: row.username, password: row.password, phone, devices, expires, room: form.room.trim() });
         recordAudit(businessId, user?.id, "guest.registered", "voucher", data.id, { devices });
         onDone?.();
         return;
@@ -91,7 +91,7 @@ export function RegisterGuestDialog({
         {issued ? (
           <div className="space-y-3">
             <div className="rounded-lg border p-4 space-y-2">
-              <p className="text-sm text-muted-foreground">+{issued.phone}</p>
+              <p className="text-sm text-muted-foreground">+{issued.phone}{issued.room ? ` · ${issued.room}` : ""}</p>
               <p>Username <span className="font-mono font-bold text-lg">{issued.username}</span></p>
               <p>Password <span className="font-mono font-bold text-lg">{issued.password}</span></p>
               <p className="text-sm text-muted-foreground">
@@ -120,6 +120,11 @@ export function RegisterGuestDialog({
               <Label htmlFor="rg-phone">Phone number</Label>
               <Input id="rg-phone" type="tel" inputMode="tel" autoComplete="off" autoFocus placeholder="0712 345 678"
                 value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} required />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="rg-room">Room or unit <span className="text-muted-foreground font-normal">(optional)</span></Label>
+              <Input id="rg-room" maxLength={40} autoComplete="off" placeholder="e.g. 12, Suite A, Cottage 3"
+                value={form.room} onChange={(e) => setForm({ ...form, room: e.target.value })} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">

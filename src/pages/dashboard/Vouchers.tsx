@@ -162,7 +162,7 @@ export default function Vouchers() {
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative w-full max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
-            <Input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search by phone, name, room or username" className="pl-9" aria-label="Search guest logins"/>
+            <Input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search by phone, room or username" className="pl-9" aria-label="Search guest logins"/>
           </div>
           <div className="inline-flex rounded-lg border border-border p-1 bg-card" role="group" aria-label="Filter by status">
             {(["all","unused","active","expired"] as const).map((f) => (
@@ -184,7 +184,7 @@ export default function Vouchers() {
               <TableBody>
                 {filtered.map((v) => (
                   <TableRow key={v.id}>
-                    <TableCell>{v.guest_phone ? `+${v.guest_phone}` : v.guest_name ? <>{v.guest_name}{v.room ? <span className="text-muted-foreground"> · {v.room}</span> : null}</> : "—"}</TableCell>
+                    <TableCell>{v.guest_phone ? `+${v.guest_phone}` : v.guest_name || "—"}{v.room ? <span className="text-muted-foreground"> · {v.room}</span> : null}</TableCell>
                     <TableCell className="font-mono font-semibold">{v.username}</TableCell>
                     <TableCell className="font-mono">{v.password}</TableCell>
                     <TableCell>{v.device_limit ?? v.packages?.device_limit ?? 1}</TableCell>
