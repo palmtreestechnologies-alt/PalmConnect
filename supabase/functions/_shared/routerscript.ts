@@ -31,6 +31,9 @@ function quotedMultiline(src: string, chunk = 250): string {
   return '"' + parts.join('\\\n') + '"';
 }
 
+// Adds a firewall rule at the very top of its chain (falls back to the end when the chain is empty).
+const guardRule = (rule: string) => `:do {/ip firewall filter add ${rule} comment=palm-guard place-before=0} on-error={/ip firewall filter add ${rule} comment=palm-guard}`;
+
 const safeLabel = (s: string) => s.replace(/[^A-Za-z0-9 _-]/g, "").slice(0, 40);
 const POLICY = "ftp,read,write,policy,test";
 
@@ -113,7 +116,7 @@ export const BRIDGE_IFACE = "palm-bridge";
 
 // Adds every matching interface to the guest bridge. Interfaces already in another bridge are left alone (and reported).
 const addPorts = (menu: string, filter: string) =>
-  `:do {:foreach i in=[/interface ${menu} find${filter}] do={:local n [/interface ${menu} get $i name]; :if ([:len [/interface bridge port find interface=$n bridge=${BRIDGE_IFACE}]]=0) do={:if ([:len [/interface bridge port find interface=$n]]>0) do={:put "Palm Connect: $n is already in another bridge and was left alone"} else={/interface bridge port add bridge=${BRIDGE_IFACE} interface=$n comment=palm-hotspot}}}} on-error={}`;
+  `:do {:foreach i in=[/interface ${menu} find${filter}] do={:local n [/interface ${menu} get $i name]; :if ([:len [/interface bridge port find interface=$n bridge=${BRIDGE_IFACE}]]=0) do={:if ([:len [/interface bridge port find interface=$n]]>0) do={:put "Palm Connect: $n is already in another bridge and was left alone"} else={/interface bridge port add bridge=${BRIDGE_IFACE} interface=$n comment=palm-hotspot horizon=1}}}} on-error={}`;
 
 export function buildSetupScript(p: SetupParams): string {
   if (!/^[A-Za-z0-9._-]{1,15}$/.test(p.iface)) throw new Error("bad interface");
@@ -141,6 +144,7 @@ export function buildSetupScript(p: SetupParams): string {
     '/ip pool remove [find name=palm-pool]',
     '/ip address remove [find comment=palm-hotspot]',
     '/ip firewall nat remove [find comment=palm-hotspot]',
+    '/ip firewall filter remove [find comment=palm-guard]',
     `/ip pool add name=palm-pool ranges=${c.poolStart}-${c.poolEnd}`,
     `/ip address add address=${c.gateway}/${c.mask} interface="${p.iface}" comment=palm-hotspot`,
     `/ip dhcp-server network add address=${c.network}/${c.mask} gateway=${c.gateway} dns-server=${c.gateway} comment=palm-hotspot`,
@@ -149,6 +153,14 @@ export function buildSetupScript(p: SetupParams): string {
     `/ip hotspot profile add name=palm-profile hotspot-address=${c.gateway} login-by=http-chap,cookie`,
     `/ip hotspot add name=palm-hotspot interface="${p.iface}" address-pool=palm-pool profile=palm-profile disabled=no`,
     `/ip firewall nat add chain=srcnat action=masquerade src-address=${c.network}/${c.mask} comment=palm-hotspot`,
+    // Guests cannot reach the router's admin services or the hotel's own networks. Placed first so nothing earlier lets them through.
+    guardRule(`chain=forward action=drop src-address=${c.network}/${c.mask} dst-address=10.0.0.0/8`),
+    guardRule(`chain=forward action=drop src-address=${c.network}/${c.mask} dst-address=172.16.0.0/12`),
+    guardRule(`chain=forward action=drop src-address=${c.network}/${c.mask} dst-address=192.168.0.0/16`),
+    guardRule(`chain=input action=drop in-interface="${p.iface}" protocol=tcp dst-port=21,22,23,2000,8291,8728,8729`),
+    guardRule(`chain=input action=drop in-interface="${p.iface}" protocol=udp dst-port=5678,20561`),
+    // Guests do not see the router in MikroTik neighbor discovery (RouterOS 6).
+    `:do {/ip neighbor discovery set [find name="${p.iface}"] discover=no} on-error={}`,
     '/system script remove [find name=palm-sync]',
     `/system script add name=palm-sync policy=${POLICY} source=${quotedMultiline(buildSyncSource(p))}`,
     '/system scheduler remove [find name=palm-sync]',
@@ -161,13 +173,15 @@ export function buildSetupScript(p: SetupParams): string {
     // Ports join the bridge last: if the connection you pasted this over drops for a moment, setup is already done.
     ...(bridge && p.ssid ? [
       ':put "Palm Connect: turning on the Wi-Fi ..."',
-      `:do {/interface wireless set [find default-name=wlan1] mode=ap-bridge ssid="${p.ssid}" country=kenya band=2ghz-b/g/n frequency=auto security-profile=default disabled=no} on-error={:put "Palm Connect: could not turn on the Wi-Fi. You can set it in WinBox under Wireless."}`,
+      `:do {/interface wireless set [find default-name=wlan1] mode=ap-bridge ssid="${p.ssid}" country=kenya band=2ghz-b/g/n frequency=auto security-profile=default default-forwarding=no disabled=no} on-error={:put "Palm Connect: could not turn on the Wi-Fi. You can set it in WinBox under Wireless."}`,
     ] : []),
     ...(bridge ? [
       ':put "Palm Connect: adding ports to the guest network ..."',
       addPorts("ethernet", ' where name!="ether1"'),
       addPorts("wireless", ""),
       addPorts("wifi", ""),
+      // Guests on the same access point cannot see each other (RouterOS 6 wireless; ignored where unsupported).
+      ':do {/interface wireless set [find] default-forwarding=no} on-error={}',
       // Remove the temporary setup Wi-Fi network (palm-mgmt) if the owner created one to reach the router.
       ':do {/ip dhcp-server remove [find name=palm-mgmt-dhcp]; /ip dhcp-server network remove [find comment=palm-mgmt]; /ip pool remove [find name=palm-mgmt-pool]; /ip address remove [find comment=palm-mgmt]; /ip firewall nat remove [find comment=palm-mgmt]} on-error={}',
     ] : []),
