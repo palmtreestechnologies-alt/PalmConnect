@@ -13,11 +13,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Settings as SettingsIcon, Wifi, Upload, Loader2, CreditCard } from "lucide-react";
+import { Settings as SettingsIcon, Wifi, Loader2, Brush } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { Link } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
+import { BrandingPanel } from "@/pages/dashboard/Branding";
 
 type BusinessSettings = {
   name: string;
@@ -60,7 +61,8 @@ export default function Settings() {
   const [form, setForm] = useState<BusinessSettings>(empty);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const tab = ["general", "branding", "hotspot"].includes(params.get("tab") ?? "") ? params.get("tab")! : "general";
 
   useEffect(() => {
     (async () => {
@@ -125,19 +127,24 @@ export default function Settings() {
           <div>
             <h1 className="font-display text-2xl md:text-3xl font-bold">Settings</h1>
             <p className="text-sm text-muted-foreground">
-              Configure your business profile, branding, and hotspot defaults.
+              Your business profile, branding and hotspot defaults.
             </p>
           </div>
-          <Button variant="hero" onClick={save} disabled={saving}>
-            {saving && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
-            Save changes
-          </Button>
+          {tab !== "branding" && (
+            <Button variant="hero" onClick={save} disabled={saving}>
+              {saving && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+              Save changes
+            </Button>
+          )}
         </div>
 
-        <Tabs defaultValue="general">
+        <Tabs value={tab} onValueChange={(v) => setParams(v === "general" ? {} : { tab: v }, { replace: true })}>
           <TabsList>
             <TabsTrigger value="general" className="gap-1.5">
               <SettingsIcon className="h-3.5 w-3.5" /> General
+            </TabsTrigger>
+            <TabsTrigger value="branding" className="gap-1.5">
+              <Brush className="h-3.5 w-3.5" /> Branding
             </TabsTrigger>
             <TabsTrigger value="hotspot" className="gap-1.5">
               <Wifi className="h-3.5 w-3.5" /> Hotspot
@@ -148,15 +155,11 @@ export default function Settings() {
           <TabsContent value="general" className="space-y-5">
             <Card className="p-6 bg-card-grad space-y-5">
               <div>
-                <h2 className="font-display font-semibold text-lg">Appearance</h2>
+                <h2 className="font-display font-semibold text-lg">Business</h2>
                 <p className="text-xs text-muted-foreground">
-                  Logo and brand color used across the dashboard and captive portal.
+                  Your business name, shown to guests and on your dashboard.
                 </p>
               </div>
-
-              <p className="text-sm">
-                Logo and colors now live on the <Link to="/dashboard/branding" className="font-medium underline underline-offset-2">Branding page</Link>.
-              </p>
 
               <div className="grid sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
@@ -222,6 +225,11 @@ export default function Settings() {
                 placeholder="By connecting to this WiFi network you agree to..."
               />
             </Card>
+          </TabsContent>
+
+          {/* BRANDING */}
+          <TabsContent value="branding">
+            <BrandingPanel />
           </TabsContent>
 
           {/* HOTSPOT */}

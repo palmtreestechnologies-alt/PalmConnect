@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,7 +40,7 @@ function ColorField({ id, label, value, fallback, onChange }: { id: string; labe
   );
 }
 
-export default function Branding() {
+export function BrandingPanel() {
   const { businessId, user } = useAuth();
   const [s, setS] = useState<State | null>(null);
   const [saved, setSaved] = useState<State | null>(null);
@@ -105,15 +104,14 @@ export default function Branding() {
   }
 
   if (!s) {
-    return <DashboardLayout><div className="grid place-items-center py-24"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div></DashboardLayout>;
+    return <div className="grid place-items-center py-24"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
   }
 
   return (
-    <DashboardLayout>
-      <div className="mx-auto max-w-[1100px] space-y-6">
+      <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="font-display text-2xl font-bold md:text-3xl">Branding</h1>
+            <h2 className="font-display text-lg font-semibold">Branding</h2>
             <p className="text-sm text-muted-foreground">Your logo and colors, used across your dashboard, guest login page and printed logins.</p>
           </div>
           <Button variant="hero" onClick={() => save()} disabled={saving || !dirty}>
@@ -203,6 +201,7 @@ export default function Branding() {
           </Card>
         </div>
       </div>
-    </DashboardLayout>
   );
 }
+
+export default BrandingPanel;

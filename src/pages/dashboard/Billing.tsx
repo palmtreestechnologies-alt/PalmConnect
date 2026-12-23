@@ -10,6 +10,7 @@ import { limitsText } from "@/lib/plans";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "@/hooks/use-toast";
 import { Link } from "react-router-dom";
+import { SmsBundles } from "@/components/guests/SmsCredits";
 
 type Plan = { id: string; code: string; name: string; monthly_price_cents: number; max_branches: number | null; max_routers: number | null; max_staff_accounts: number | null; examples: string[]; is_popular: boolean; sort_order: number };
 
@@ -95,6 +96,8 @@ export default function Billing() {
             {sub?.grace_until && <p className="text-xs text-warning mt-2">Grace until {new Date(sub.grace_until).toLocaleDateString()}</p>}
           </Card>
         </div>
+
+        <SmsBundles />
 
         <div>
           <h2 className="font-display text-xl font-bold mb-4">Plans</h2>

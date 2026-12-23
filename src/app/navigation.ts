@@ -35,7 +35,6 @@ export const primaryNav: NavItem[] = [
     ],
   },
   { title: "Routers", url: "/dashboard/routers", icon: Router },
-  { title: "Branding", url: "/dashboard/branding", icon: Brush },
   { title: "Guest Login Page", url: "/dashboard/portal", icon: Palette },
   { title: "Network Check", url: "/dashboard/network-check", icon: Network },
   { title: "Analytics", url: "/dashboard/analytics", icon: BarChart3 },

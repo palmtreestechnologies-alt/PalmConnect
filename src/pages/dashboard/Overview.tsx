@@ -66,7 +66,7 @@ export default function Overview() {
             <ol className="space-y-3">
               {[
                 { done: counts.routers > 0, icon: RouterIcon, title: "Connect your MikroTik router", text: "Paste one command into the router and it connects itself.", to: "/dashboard/routers?connect=1", cta: "Connect router" },
-                { done: !!(brand.logoUrl || brand.primary), icon: Brush, title: "Add your logo and colors", text: "Make the dashboard and guest login page yours.", to: "/dashboard/branding", cta: "Open branding" },
+                { done: !!(brand.logoUrl || brand.primary), icon: Brush, title: "Add your logo and colors", text: "Make the dashboard and guest login page yours.", to: "/dashboard/settings?tab=branding", cta: "Open branding" },
                 { done: counts.vouchers > 0, icon: UserPlus, title: "Register your first guest", text: "Phone number, devices and stay. We create the login.", to: "/dashboard/vouchers", cta: "Register guest" },
               ].map((st) => (
                 <li key={st.title} className="flex items-center gap-3 rounded-lg border p-3">

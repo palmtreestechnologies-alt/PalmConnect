@@ -14,7 +14,6 @@ const StaffAccess = lazy(() => import("@/pages/dashboard/StaffAccess"));
 const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
 const Welcome = lazy(() => import("@/pages/Welcome"));
-const Branding = lazy(() => import("@/pages/dashboard/Branding"));
 const Settings = lazy(() => import("@/pages/dashboard/Settings"));
 const CaptivePortal = lazy(() => import("@/pages/dashboard/CaptivePortal"));
 const HotspotUsers = lazy(() => import("@/pages/dashboard/HotspotUsers"));
@@ -65,7 +64,7 @@ export function AppRouter() {
         <Route path="/buy/:businessId" element={<WifiSelfCare />} />
         <Route path="/dashboard/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
         <Route path="/dashboard/network-check" element={<ProtectedRoute><NetworkValidator /></ProtectedRoute>} />
-        <Route path="/dashboard/branding" element={<ProtectedRoute><Branding /></ProtectedRoute>} />
+        <Route path="/dashboard/branding" element={<Navigate to="/dashboard/settings?tab=branding" replace />} />
         <Route path="/dashboard/portal" element={<ProtectedRoute><CaptivePortal /></ProtectedRoute>} />
         <Route path="/dashboard/logs" element={<ProtectedRoute><Logs /></ProtectedRoute>} />
         <Route path="/dashboard/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />

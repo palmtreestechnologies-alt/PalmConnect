@@ -143,7 +143,7 @@ export default function CaptivePortal() {
                 </div>
                 <div className="space-y-1.5">
                   <Label>Logo and colors</Label>
-                  <p className="text-sm text-muted-foreground">Set on the <Link to="/dashboard/branding" className="font-medium underline underline-offset-2">Branding page</Link>.</p>
+                  <p className="text-sm text-muted-foreground">Set on the <Link to="/dashboard/settings?tab=branding" className="font-medium underline underline-offset-2">Branding settings</Link>.</p>
                 </div>
                 <div className="space-y-1.5">
                   <Label>Redirect URL after login</Label>
