@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { useSearchParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { limitsText } from "@/lib/plans";
 import { useAuth } from "@/hooks/useAuth";
@@ -7,8 +7,6 @@ import { useSubscription } from "@/hooks/useSubscription";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/Logo";
 import { Loader2, Check, Shield, Smartphone, CreditCard, Sparkles, Building2, BedDouble, Calendar, Gift, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
@@ -22,14 +20,12 @@ export default function Checkout() {
   const { businessId, user } = useAuth();
   const { sub, reload } = useSubscription();
   const [params] = useSearchParams();
-  const navigate = useNavigate();
 
   const [plans, setPlans] = useState<Plan[]>([]);
   const [business, setBusiness] = useState<any>(null);
   const [stats, setStats] = useState({ rooms: 0, properties: 0 });
   const [selectedCode, setSelectedCode] = useState<string>("");
-  const [status, setStatus] = useState<"idle" | "prompt" | "waiting" | "paid" | "failed">("idle");
-  const [phone, setPhone] = useState("");
+  const [status, setStatus] = useState<"idle" | "prompt">("idle");
   const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -48,7 +44,6 @@ export default function Checkout() {
       const urlPlan = params.get("plan");
       const initial = urlPlan || (p as any[] | null)?.find(x => x.is_popular)?.code || "starter";
       setSelectedCode(initial);
-      if (user?.phone) setPhone(user.phone);
       setLoading(false);
     })();
   }, [businessId, params, user]);
@@ -64,42 +59,21 @@ export default function Checkout() {
 
   async function payNow() {
     if (!selected || !sub) return;
-    if (!/^(?:\+?254|0)?(7|1)\d{8}$/.test(phone.replace(/\s/g, ""))) {
-      toast.error("Enter a valid Kenyan M-Pesa number");
-      return;
-    }
     setSubmitting(true);
     setStatus("prompt");
     // Plan choice goes through a server function; it cannot change status or dates.
     const sel = await supabase.rpc("select_plan", { _plan_code: selected.code });
     if (sel.error) { setSubmitting(false); setStatus("idle"); toast.error("Could not select plan"); return; }
-    const { data, error } = await supabase.functions.invoke("subscription-checkout", {
-      body: { phone, plan_code: selected.code },
+    const { data, error } = await supabase.functions.invoke("paystack-checkout", {
+      body: { action: "init", plan_code: selected.code },
     });
-    if (error || !data?.ok) {
+    if (error || !data?.ok || !data?.authorization_url) {
       setSubmitting(false); setStatus("idle");
-      toast.error(data?.message ?? "Could not start the M-Pesa prompt. Try again.");
+      toast.error(data?.message ?? "Could not start the payment. Try again.");
       return;
     }
-    toast.success(`Check your phone and enter your M-Pesa PIN to pay KSh ${data.amount.toLocaleString()}`);
-    setStatus("waiting");
-    const ref = data.checkout_request_id as string;
-    const url = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1/payment-status?ref=${encodeURIComponent(ref)}`;
-    for (let i = 0; i < 40; i++) {
-      await new Promise((r) => setTimeout(r, 3000));
-      const res = await fetch(url).then((r) => r.json()).catch(() => null);
-      if (res?.status === "paid") {
-        setStatus("paid"); await reload(); toast.success("Payment received. Your subscription is active.");
-        navigate("/dashboard"); return;
-      }
-      if (res?.status === "failed" || res?.status === "cancelled") {
-        setSubmitting(false); setStatus("failed");
-        toast.error(res.status === "cancelled" ? "Payment cancelled" : "Payment failed. You have not been charged.");
-        return;
-      }
-    }
-    setSubmitting(false); setStatus("idle");
-    toast.message("Still waiting for M-Pesa", { description: "If you paid, your subscription activates within a minute. Refresh this page to check." });
+    // Paystack's secure page takes card or M-Pesa, then sends the customer back to /checkout/return.
+    window.location.href = data.authorization_url as string;
   }
 
   if (loading || !selected) {
@@ -122,7 +96,7 @@ export default function Checkout() {
         </div>
         <h1 className="font-display text-3xl md:text-4xl font-bold">Choose a plan and pay</h1>
         <p className="text-sm text-muted-foreground mt-1.5 max-w-xl">
-          Your 10-day free trial is already running. Pick the plan that fits your property and pay with M-Pesa when you are ready. Payment goes to Palm Trees Technologies.
+          Your 10-day free trial is already running. Pick the plan that fits your property and pay by card or M-Pesa when you are ready. Payment goes to Palm Trees Technologies.
         </p>
 
         <div className="grid lg:grid-cols-[1fr,420px] gap-6 mt-8">
@@ -153,15 +127,15 @@ export default function Checkout() {
             </Card>
 
             <Card className="p-6 bg-card-grad">
-              <h2 className="font-display font-semibold text-lg flex items-center gap-2"><Smartphone className="h-4 w-4 text-secondary" />Pay with M-Pesa</h2>
-              <p className="text-xs text-muted-foreground mt-1">You will get a prompt on your phone. Enter your M-Pesa PIN to confirm. Payments go to Palm Trees Technologies.</p>
-              <div className="mt-4 space-y-1.5 max-w-sm">
-                <Label htmlFor="mpesa-phone" className="text-xs">M-Pesa number</Label>
-                <Input id="mpesa-phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="07XX XXX XXX" inputMode="tel" disabled={submitting} />
+              <h2 className="font-display font-semibold text-lg flex items-center gap-2"><CreditCard className="h-4 w-4 text-secondary" />Pay by card or M-Pesa</h2>
+              <p className="text-xs text-muted-foreground mt-1">You will go to Paystack's secure page, where you choose card (Visa or Mastercard) or M-Pesa. Payments go to Palm Trees Technologies.</p>
+              <div className="flex flex-wrap gap-2 mt-4 text-xs">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1"><CreditCard className="h-3.5 w-3.5" />Visa / Mastercard</span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1"><Smartphone className="h-3.5 w-3.5" />M-Pesa</span>
               </div>
               <div className="flex items-start gap-2 mt-5 text-xs text-muted-foreground">
                 <Shield className="h-3.5 w-3.5 shrink-0 mt-0.5 text-secondary" />
-                <p>We never see your M-Pesa PIN. Your plan is billed every 30 days; you pay each time, nothing is charged automatically.</p>
+                <p>We never see your card details or M-Pesa PIN. Your plan covers 30 days at a time and you pay again when it ends; nothing is charged automatically.</p>
               </div>
             </Card>
           </div>
@@ -198,7 +172,7 @@ export default function Checkout() {
               </div>
 
               <Button onClick={payNow} disabled={submitting} variant="gold" className="w-full mt-5 h-12 text-base">
-                {submitting ? (<><Loader2 className="h-4 w-4 animate-spin" /> {status === "waiting" ? "Waiting for M-Pesa…" : "Starting…"}</>) : (<>Pay {fmtKsh(selected.monthly_price_cents)} with M-Pesa <ArrowRight className="h-4 w-4" /></>)}
+                {submitting ? (<><Loader2 className="h-4 w-4 animate-spin" /> Opening secure payment…</>) : (<>Pay {fmtKsh(selected.monthly_price_cents)} <ArrowRight className="h-4 w-4" /></>)}
               </Button>
               <Link to="/dashboard" className="block text-[11px] text-background/70 text-center mt-3 hover:underline">Continue my free trial instead</Link>
             </Card>

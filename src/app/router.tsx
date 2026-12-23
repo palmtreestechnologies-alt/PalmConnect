@@ -24,6 +24,7 @@ const Properties = lazy(() => import("@/pages/dashboard/Properties"));
 const SuperAdmin = lazy(() => import("@/pages/dashboard/SuperAdmin"));
 const WifiSelfCare = lazy(() => import("@/pages/public/WifiSelfCare"));
 const Checkout = lazy(() => import("@/pages/Checkout"));
+const CheckoutReturn = lazy(() => import("@/pages/CheckoutReturn"));
 const Analytics = lazy(() => import("@/pages/dashboard/Placeholders").then((m) => ({ default: m.Analytics })));
 const Logs = lazy(() => import("@/pages/dashboard/Placeholders").then((m) => ({ default: m.Logs })));
 const NetworkValidator = lazy(() => import("@/pages/dashboard/NetworkValidator"));
@@ -59,6 +60,7 @@ export function AppRouter() {
         <Route path="/dashboard/properties" element={<ProtectedRoute><Properties /></ProtectedRoute>} />
         <Route path="/welcome" element={<ProtectedRoute><Welcome /></ProtectedRoute>} />
         <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
+        <Route path="/checkout/return" element={<ProtectedRoute><CheckoutReturn /></ProtectedRoute>} />
         <Route path="/wifi/check" element={<WifiSelfCare />} />
         <Route path="/buy/:businessId" element={<WifiSelfCare />} />
         <Route path="/dashboard/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
