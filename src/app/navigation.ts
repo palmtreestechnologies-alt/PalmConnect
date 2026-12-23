@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Building2, Users, Network, BarChart3, CreditCard,
+  LayoutDashboard, Building2, Users, CreditCard,
   Store, Sparkles, Bell, Download, Settings, LifeBuoy, Shield,
   Router, Ticket, Package, UserCog, Activity, Palette, Brush, ScrollText,
 } from "lucide-react";
@@ -36,8 +36,6 @@ export const primaryNav: NavItem[] = [
   },
   { title: "Routers", url: "/dashboard/routers", icon: Router },
   { title: "Guest Login Page", url: "/dashboard/portal", icon: Palette },
-  { title: "Network Check", url: "/dashboard/network-check", icon: Network },
-  { title: "Analytics", url: "/dashboard/analytics", icon: BarChart3 },
   { title: "Billing", url: "/dashboard/billing", icon: CreditCard },
   { title: "Downloads", url: "/dashboard/downloads", icon: Download },
   { title: "Settings", url: "/dashboard/settings", icon: Settings },

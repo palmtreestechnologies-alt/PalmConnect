@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { lazy, Suspense } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { Card } from "@/components/ui/card";
 import { Link } from "react-router-dom";
@@ -25,6 +26,8 @@ function StatCard({ icon: Icon, label, value, hint, accent }: any) {
   );
 }
 
+
+const AnalyticsPanel = lazy(() => import("@/pages/dashboard/Analytics"));
 
 export default function Overview() {
   const brand = useBrand();
@@ -113,6 +116,10 @@ export default function Overview() {
             </ul>
           )}
         </Card>
+
+        <Suspense fallback={<div className="h-40" />}>
+          <AnalyticsPanel />
+        </Suspense>
       </div>
     </DashboardLayout>
   );

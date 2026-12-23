@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -107,7 +106,7 @@ const levelIcon = {
   critical: AlertTriangle,
 };
 
-export default function NetworkValidator() {
+export default function RoamingCheck() {
   const [rows, setRows] = useState<ApRow[]>(seed());
     const [findings, setFindings] = useState<Finding[] | null>(null);
 
@@ -131,14 +130,13 @@ export default function NetworkValidator() {
     : null;
 
   return (
-    <DashboardLayout>
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <div>
             <div className="inline-flex items-center gap-2 text-secondary text-xs font-semibold uppercase tracking-widest">
               <Network className="h-3.5 w-3.5" /> Wi-Fi setup check
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold mt-1">Roaming check</h1>
+            <h2 className="font-display text-xl font-bold mt-1">Roaming check</h2>
             <p className="text-sm text-muted-foreground mt-1">
               List the access points at your property and their settings. We check that they match, so guests can walk
               between them without being asked to log in again. This checks what you type in. It does not scan your network.
@@ -287,6 +285,5 @@ export default function NetworkValidator() {
           </div>
         </Card>
       </div>
-    </DashboardLayout>
   );
 }

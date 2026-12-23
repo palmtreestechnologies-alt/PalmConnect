@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
@@ -87,7 +86,7 @@ function Breakdown({ rows, total }: { rows: { label: string; value: number }[]; 
   );
 }
 
-export default function Analytics() {
+export default function AnalyticsPanel() {
   const { businessId } = useAuth();
   const [range, setRange] = useState<(typeof RANGES)[number]>(30);
   const [loading, setLoading] = useState(true);
@@ -211,11 +210,10 @@ export default function Analytics() {
   const empty = !loading && vouchers.length === 0;
 
   return (
-    <DashboardLayout>
-      <div className="space-y-6 max-w-[1400px] mx-auto">
+      <div className="space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="font-display text-2xl md:text-3xl font-bold">Analytics</h1>
+            <h2 className="font-display text-xl font-bold">Analytics</h2>
             <p className="text-sm text-muted-foreground">How guests are using your Wi-Fi.</p>
           </div>
           <div className="inline-flex rounded-lg border border-border p-1 bg-card" role="group" aria-label="Date range">
@@ -287,6 +285,5 @@ export default function Analytics() {
           </>
         )}
       </div>
-    </DashboardLayout>
   );
 }

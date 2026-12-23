@@ -24,9 +24,7 @@ const SuperAdmin = lazy(() => import("@/pages/dashboard/SuperAdmin"));
 const WifiSelfCare = lazy(() => import("@/pages/public/WifiSelfCare"));
 const Checkout = lazy(() => import("@/pages/Checkout"));
 const CheckoutReturn = lazy(() => import("@/pages/CheckoutReturn"));
-const Analytics = lazy(() => import("@/pages/dashboard/Analytics"));
 const Logs = lazy(() => import("@/pages/dashboard/AuditLogs"));
-const NetworkValidator = lazy(() => import("@/pages/dashboard/NetworkValidator"));
 const Marketplace = lazy(() => import("@/pages/dashboard/FoundationStubs").then((m) => ({ default: m.Marketplace })));
 const PalmAI = lazy(() => import("@/pages/dashboard/FoundationStubs").then((m) => ({ default: m.PalmAI })));
 const Notifications = lazy(() => import("@/pages/dashboard/FoundationStubs").then((m) => ({ default: m.Notifications })));
@@ -62,8 +60,8 @@ export function AppRouter() {
         <Route path="/checkout/return" element={<ProtectedRoute><CheckoutReturn /></ProtectedRoute>} />
         <Route path="/wifi/check" element={<WifiSelfCare />} />
         <Route path="/buy/:businessId" element={<WifiSelfCare />} />
-        <Route path="/dashboard/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
-        <Route path="/dashboard/network-check" element={<ProtectedRoute><NetworkValidator /></ProtectedRoute>} />
+        <Route path="/dashboard/analytics" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/dashboard/network-check" element={<Navigate to="/dashboard/routers#roaming" replace />} />
         <Route path="/dashboard/branding" element={<Navigate to="/dashboard/settings?tab=branding" replace />} />
         <Route path="/dashboard/portal" element={<ProtectedRoute><CaptivePortal /></ProtectedRoute>} />
         <Route path="/dashboard/logs" element={<ProtectedRoute><Logs /></ProtectedRoute>} />

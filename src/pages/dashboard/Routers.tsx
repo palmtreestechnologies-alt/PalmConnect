@@ -1,5 +1,6 @@
 import { useSearchParams } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
+import RoamingCheck from "@/pages/dashboard/NetworkValidator";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -322,6 +323,10 @@ export default function Routers() {
             </div>
           </Card>
         )}
+
+        <section id="roaming" className="space-y-4 border-t border-border pt-8">
+          <RoamingCheck />
+        </section>
       </div>
       <RouterTelemetrySheet router={selected} onOpenChange={(v) => !v && setSelected(null)} />
     </DashboardLayout>
