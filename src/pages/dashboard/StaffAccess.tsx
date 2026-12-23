@@ -17,7 +17,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import QRCode from "qrcode";
-import { syncStaffToRouter, buildRateLimit } from "@/lib/mikrotikSync";
+import { syncStaffToRouter } from "@/lib/mikrotikSync";
 
 type StaffRow = {
   id: string;
@@ -64,32 +64,24 @@ export default function StaffAccess() {
   const { businessId, user, hasRole } = useAuth();
   const canDelete = hasRole("business_owner") || hasRole("super_admin");
   const [rows, setRows] = useState<StaffRow[]>([]);
-  const [packages, setPackages] = useState<any[]>([]);
-  const [routers, setRouters] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [reveal, setReveal] = useState<Record<string, boolean>>({});
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<StaffRow | null>(null);
   const emptyForm = {
-    staff_name: "", role_label: "", phone: "", mac_address: "", notes: "",
-    username: "", password: "", router_id: "none", package_id: "none",
-    download_kbps: "", upload_kbps: "",
-    session_timeout_minutes: "", idle_timeout_minutes: "", data_limit_mb: "",
+    staff_name: "", role_label: "", phone: "", notes: "",
+    username: "", password: "",
   };
   const [f, setF] = useState(emptyForm);
 
   async function load() {
     if (!businessId) return;
     setLoading(true);
-    const [{ data: staff }, { data: pkgs }, { data: rts }] = await Promise.all([
+    const [{ data: staff }] = await Promise.all([
       supabase.from("staff_wifi_access").select("*").eq("business_id", businessId).order("created_at", { ascending: false }),
-      supabase.from("packages").select("id,name,active").eq("business_id", businessId).eq("active", true),
-      supabase.from("routers").select("id,name").eq("business_id", businessId),
     ]);
     setRows((staff as StaffRow[]) ?? []);
-    setPackages(pkgs ?? []);
-    setRouters(rts ?? []);
     setLoading(false);
   }
   useEffect(() => { load(); }, [businessId]);
@@ -105,24 +97,11 @@ export default function StaffAccess() {
       staff_name: row.staff_name,
       role_label: row.role_label ?? "",
       phone: row.phone ?? "",
-      mac_address: row.mac_address ?? "",
       notes: row.notes ?? "",
       username: row.username,
       password: row.password,
-      router_id: row.router_id ?? "none",
-      package_id: row.package_id ?? "none",
-      download_kbps: row.download_kbps?.toString() ?? "",
-      upload_kbps: row.upload_kbps?.toString() ?? "",
-      session_timeout_minutes: row.session_timeout_minutes?.toString() ?? "",
-      idle_timeout_minutes: row.idle_timeout_minutes?.toString() ?? "",
-      data_limit_mb: row.data_limit_mb?.toString() ?? "",
     });
     setOpen(true);
-  }
-
-  function numOrNull(v: string): number | null {
-    const n = parseInt(v, 10);
-    return Number.isFinite(n) && n > 0 ? n : null;
   }
 
   async function save(e: React.FormEvent) {
@@ -136,17 +115,9 @@ export default function StaffAccess() {
       staff_name: f.staff_name.trim(),
       role_label: f.role_label || null,
       phone: f.phone || null,
-      mac_address: f.mac_address || null,
       notes: f.notes || null,
       username: f.username.trim(),
       password: f.password,
-      router_id: f.router_id === "none" ? null : f.router_id,
-      package_id: f.package_id === "none" ? null : f.package_id,
-      download_kbps: numOrNull(f.download_kbps),
-      upload_kbps: numOrNull(f.upload_kbps),
-      session_timeout_minutes: numOrNull(f.session_timeout_minutes),
-      idle_timeout_minutes: numOrNull(f.idle_timeout_minutes),
-      data_limit_mb: numOrNull(f.data_limit_mb),
       sync_status: "pending",
     };
 
@@ -300,38 +271,9 @@ export default function StaffAccess() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label>Phone</Label>
-                    <Input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="+254..." />
-                  </div>
-                  <div>
-                    <Label>MAC Address (optional)</Label>
-                    <Input value={f.mac_address} onChange={(e) => setF({ ...f, mac_address: e.target.value })} placeholder="AA:BB:CC:DD:EE:FF" />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label>Router</Label>
-                    <Select value={f.router_id} onValueChange={(v) => setF({ ...f, router_id: v })}>
-                      <SelectTrigger><SelectValue placeholder="Any router" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">Any router</SelectItem>
-                        {routers.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label>Speed Package</Label>
-                    <Select value={f.package_id} onValueChange={(v) => setF({ ...f, package_id: v })}>
-                      <SelectTrigger><SelectValue placeholder="No limit" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">No limit</SelectItem>
-                        {packages.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                <div>
+                  <Label>Phone</Label>
+                  <Input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="+254..." />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -351,36 +293,6 @@ export default function StaffAccess() {
                       <Button type="button" variant="outline" size="icon" onClick={() => setF({ ...f, password: genPassword() })}>
                         <RefreshCw className="h-4 w-4" />
                       </Button>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Wifi className="h-4 w-4 text-primary" />
-                    <span className="text-sm font-semibold">Bandwidth & Session Limits</span>
-                    <span className="text-xs text-muted-foreground">— pushed to MikroTik hotspot profile</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <Label className="text-xs">Download (kbps)</Label>
-                      <Input type="number" min={0} value={f.download_kbps} onChange={(e) => setF({ ...f, download_kbps: e.target.value })} placeholder="e.g. 5000" />
-                    </div>
-                    <div>
-                      <Label className="text-xs">Upload (kbps)</Label>
-                      <Input type="number" min={0} value={f.upload_kbps} onChange={(e) => setF({ ...f, upload_kbps: e.target.value })} placeholder="e.g. 2000" />
-                    </div>
-                    <div>
-                      <Label className="text-xs">Session timeout (min)</Label>
-                      <Input type="number" min={0} value={f.session_timeout_minutes} onChange={(e) => setF({ ...f, session_timeout_minutes: e.target.value })} placeholder="Blank = unlimited" />
-                    </div>
-                    <div>
-                      <Label className="text-xs">Idle timeout (min)</Label>
-                      <Input type="number" min={0} value={f.idle_timeout_minutes} onChange={(e) => setF({ ...f, idle_timeout_minutes: e.target.value })} placeholder="e.g. 30" />
-                    </div>
-                    <div className="col-span-2">
-                      <Label className="text-xs">Data cap (MB / billing cycle)</Label>
-                      <Input type="number" min={0} value={f.data_limit_mb} onChange={(e) => setF({ ...f, data_limit_mb: e.target.value })} placeholder="Blank = unlimited" />
                     </div>
                   </div>
                 </div>
@@ -419,8 +331,6 @@ export default function StaffAccess() {
                   <TableHead>Role</TableHead>
                   <TableHead>Username</TableHead>
                   <TableHead>Password</TableHead>
-                  <TableHead>Device</TableHead>
-                  <TableHead>Limits</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -452,24 +362,6 @@ export default function StaffAccess() {
                         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => copyText(row.password, "Password copied")}>
                           <Copy className="h-3 w-3" />
                         </Button>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      {row.mac_address ? (
-                        <code className="text-xs">{row.mac_address}</code>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">Any</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="text-xs space-y-0.5">
-                        <div className="font-mono">
-                          {buildRateLimit(row) ?? <span className="text-muted-foreground">No rate limit</span>}
-                        </div>
-                        <div className="text-muted-foreground">
-                          {row.session_timeout_minutes ? `${row.session_timeout_minutes}m session` : "∞ session"}
-                          {row.data_limit_mb ? ` · ${row.data_limit_mb}MB cap` : ""}
-                        </div>
                       </div>
                     </TableCell>
                     <TableCell>
