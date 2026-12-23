@@ -25,7 +25,7 @@ const SuperAdmin = lazy(() => import("@/pages/dashboard/SuperAdmin"));
 const WifiSelfCare = lazy(() => import("@/pages/public/WifiSelfCare"));
 const Checkout = lazy(() => import("@/pages/Checkout"));
 const CheckoutReturn = lazy(() => import("@/pages/CheckoutReturn"));
-const Analytics = lazy(() => import("@/pages/dashboard/Placeholders").then((m) => ({ default: m.Analytics })));
+const Analytics = lazy(() => import("@/pages/dashboard/Analytics"));
 const Logs = lazy(() => import("@/pages/dashboard/Placeholders").then((m) => ({ default: m.Logs })));
 const NetworkValidator = lazy(() => import("@/pages/dashboard/NetworkValidator"));
 const Marketplace = lazy(() => import("@/pages/dashboard/FoundationStubs").then((m) => ({ default: m.Marketplace })));
