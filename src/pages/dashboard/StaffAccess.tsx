@@ -11,13 +11,12 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { Plus, UserCog, Trash2, RefreshCw, Eye, EyeOff, Copy, Printer, Pencil, Wifi, CheckCircle2, AlertCircle } from "lucide-react";
+import { Plus, UserCog, Trash2, RefreshCw, Eye, EyeOff, Copy, Printer, Pencil } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import QRCode from "qrcode";
-import { syncStaffToRouter } from "@/lib/mikrotikSync";
 
 type StaffRow = {
   id: string;
@@ -79,7 +78,7 @@ export default function StaffAccess() {
     if (!businessId) return;
     setLoading(true);
     const [{ data: staff }] = await Promise.all([
-      supabase.from("staff_wifi_access").select("*").eq("business_id", businessId).order("created_at", { ascending: false }),
+      (supabase as any).from("staff_wifi_access").select("*").eq("business_id", businessId).is("removed_at", null).order("created_at", { ascending: false }),
     ]);
     setRows((staff as StaffRow[]) ?? []);
     setLoading(false);
@@ -118,7 +117,6 @@ export default function StaffAccess() {
       notes: f.notes || null,
       username: f.username.trim(),
       password: f.password,
-      sync_status: "pending",
     };
 
     if (editing) {
@@ -128,7 +126,7 @@ export default function StaffAccess() {
     } else {
       const { error } = await supabase.from("staff_wifi_access").insert({ ...payload, created_by: user?.id });
       if (error) { toast.error(error.message); return; }
-      toast.success("Staff access created");
+      toast.success("Staff access created. It reaches your routers within a minute.");
     }
     setOpen(false);
     load();
@@ -150,22 +148,9 @@ export default function StaffAccess() {
     toast.success("Password regenerated");
   }
 
-  async function syncRow(row: StaffRow) {
-    await supabase.from("staff_wifi_access").update({ sync_status: "syncing" }).eq("id", row.id);
-    setRows((r) => r.map((x) => (x.id === row.id ? { ...x, sync_status: "syncing" } : x)));
-    const res = await syncStaffToRouter(row.id);
-    if (!res.ok) {
-      await supabase.from("staff_wifi_access").update({ sync_status: "failed" }).eq("id", row.id);
-      setRows((r) => r.map((x) => (x.id === row.id ? { ...x, sync_status: "failed" } : x)));
-      toast.error(res.error ?? "Sync failed");
-      return;
-    }
-    setRows((r) => r.map((x) => (x.id === row.id ? { ...x, sync_status: "pending" } : x)));
-    toast.success("Saved. Staff Wi-Fi limits will reach your router in the next router update.");
-  }
-
   async function remove(row: StaffRow) {
-    const { error } = await supabase.from("staff_wifi_access").delete().eq("id", row.id);
+    // Soft delete: the row stays so the next router update can remove the account from the router.
+    const { error } = await (supabase as any).from("staff_wifi_access").update({ removed_at: new Date().toISOString(), enabled: false }).eq("id", row.id);
     if (error) { toast.error(error.message); return; }
     setRows((r) => r.filter((x) => x.id !== row.id));
     toast.success("Staff access removed");
@@ -242,7 +227,7 @@ export default function StaffAccess() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h1 className="font-display text-3xl font-bold">Staff WiFi Access</h1>
-            <p className="text-muted-foreground text-sm mt-1">Permanent WiFi credentials for your team. Toggle, regenerate, or revoke any time.</p>
+            <p className="text-muted-foreground text-sm mt-1">Permanent Wi-Fi logins for your team. Changes reach your routers within a minute.</p>
           </div>
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
@@ -372,24 +357,10 @@ export default function StaffAccess() {
                             {row.enabled ? "Active" : "Disabled"}
                           </Badge>
                         </div>
-                        <div className="flex items-center gap-1 text-[10px]">
-                          {row.sync_status === "synced" ? (
-                            <><CheckCircle2 className="h-3 w-3 text-emerald-500" /><span className="text-muted-foreground">Synced</span></>
-                          ) : row.sync_status === "syncing" ? (
-                            <><RefreshCw className="h-3 w-3 animate-spin text-primary" /><span className="text-muted-foreground">Syncing…</span></>
-                          ) : row.sync_status === "failed" ? (
-                            <><AlertCircle className="h-3 w-3 text-destructive" /><span className="text-destructive">Sync failed</span></>
-                          ) : (
-                            <><AlertCircle className="h-3 w-3 text-amber-500" /><span className="text-amber-600">Pending sync</span></>
-                          )}
-                        </div>
                       </div>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="icon" title="Sync to router" onClick={() => syncRow(row)} disabled={row.sync_status === "syncing"}>
-                          <Wifi className="h-4 w-4" />
-                        </Button>
                         <Button variant="ghost" size="icon" title="Print card" onClick={() => printCard(row)}>
                           <Printer className="h-4 w-4" />
                         </Button>
@@ -410,7 +381,7 @@ export default function StaffAccess() {
                               <AlertDialogHeader>
                                 <AlertDialogTitle>Remove {row.staff_name}'s access?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                  This permanently revokes their WiFi credentials. This cannot be undone.
+                                  Their Wi-Fi login stops working on your routers within a minute.
                                 </AlertDialogDescription>
                               </AlertDialogHeader>
                               <AlertDialogFooter>
