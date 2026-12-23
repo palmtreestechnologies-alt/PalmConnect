@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useBrand } from "@/components/brand/BrandingProvider";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { formatDistanceToNowStrict } from "date-fns";
 import { TrialCountdownCard } from "@/components/TrialBanner";
 
 function StatCard({ icon: Icon, label, value, hint, accent }: any) {
@@ -28,6 +29,7 @@ function StatCard({ icon: Icon, label, value, hint, accent }: any) {
 export default function Overview() {
   const brand = useBrand();
   const { businessId } = useAuth();
+  const [recent, setRecent] = useState<any[]>([]);
   const [counts, setCounts] = useState({ vouchers: 0, routers: 0, onlineRouters: 0, packages: 0, users: 0 });
 
   useEffect(() => {
@@ -42,6 +44,9 @@ export default function Overview() {
       ]);
       setCounts({ vouchers: v.count ?? 0, routers: r.count ?? 0, onlineRouters: ro.count ?? 0, packages: p.count ?? 0, users: u.count ?? 0 });
     })();
+    supabase.from("vouchers").select("id,guest_name,guest_phone,username,room,status,expires_at,created_at")
+      .eq("business_id", businessId).order("created_at", { ascending: false }).limit(5)
+      .then(({ data }) => setRecent(data ?? []));
   }, [businessId]);
 
   return (
@@ -86,13 +91,27 @@ export default function Overview() {
         </div>
 
         <Card className="p-6 bg-card-grad">
-          <h3 className="font-display font-semibold mb-1">Live usage</h3>
-          <p className="text-sm text-muted-foreground">Active sessions, connected devices and bandwidth appear here once a router is connected and reporting. Nothing on this page is sample data.</p>
-        </Card>
-
-        <Card className="p-6 bg-card-grad">
-          <h3 className="font-display font-semibold mb-4">Recent activity</h3>
-          <p className="text-sm text-muted-foreground">Connect a router to see live sessions appear here.</p>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-display font-semibold">Latest guests</h3>
+            {recent.length > 0 && <Button asChild variant="ghost" size="sm"><Link to="/dashboard/vouchers">See all <ArrowRight className="h-3.5 w-3.5" /></Link></Button>}
+          </div>
+          {recent.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Guests you register will show up here.</p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {recent.map((g) => (
+                <li key={g.id} className="flex items-center justify-between gap-3 py-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium truncate">{g.guest_name || (g.guest_phone ? `+${g.guest_phone}` : g.username)}</p>
+                    <p className="text-xs text-muted-foreground">{g.room ? `Room ${g.room} · ` : ""}Registered {formatDistanceToNowStrict(new Date(g.created_at))} ago</p>
+                  </div>
+                  <span className="text-xs text-muted-foreground shrink-0">
+                    {g.status === "expired" ? "Expired" : g.expires_at ? `${formatDistanceToNowStrict(new Date(g.expires_at))} left` : g.status}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
       </div>
     </DashboardLayout>

@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Ticket as TicketIcon, Download, Search, MessageSquareText } from "lucide-react";
+import { Plus, Ticket as TicketIcon, Download, Search, MessageSquareText, Copy } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -27,6 +27,7 @@ export default function Vouchers() {
   const [packages, setPackages] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "unused" | "active" | "expired">("all");
   const [bulk, setBulk] = useState({ count: "10", package_id: "", prefix: "PT" });
   const [guestOpen, setGuestOpen] = useState(false);
 
@@ -113,16 +114,26 @@ export default function Vouchers() {
     doc.save(`vouchers-${Date.now()}.pdf`);
   }
 
-  const filtered = vouchers.filter((v) =>
-    !q || v.username.toLowerCase().includes(q.toLowerCase()) || v.password.toLowerCase().includes(q.toLowerCase())
-  );
+  const needle = q.trim().toLowerCase();
+  const filtered = vouchers.filter((v) => {
+    if (statusFilter !== "all" && v.status !== statusFilter) return false;
+    if (!needle) return true;
+    return [v.username, v.guest_name, v.room, v.guest_phone].some((x) => x && String(x).toLowerCase().includes(needle));
+  });
+  const fmtSpeed = (k?: number | null) => (!k ? null : k >= 1024 ? `${+(k / 1024).toFixed(1)} Mbps` : `${k} kbps`);
+  async function copyLogin(v: any) {
+    try {
+      await navigator.clipboard.writeText(`Username: ${v.username}\nPassword: ${v.password}`);
+      toast.success("Login copied");
+    } catch { toast.error("Couldn't copy. Select it and copy by hand."); }
+  }
 
   return (
     <DashboardLayout>
       <div className="space-y-6 max-w-[1400px] mx-auto">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
-            <h1 className="font-display text-2xl md:text-3xl font-bold">Vouchers</h1>
+            <h1 className="font-display text-2xl md:text-3xl font-bold">Guest logins</h1>
             <p className="text-sm text-muted-foreground">Register a guest with their phone, devices and stay. The login is created for you.</p>
           </div>
           <div className="flex gap-2">
@@ -133,21 +144,28 @@ export default function Vouchers() {
           </div>
         </div>
 
-        <div className="relative max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
-          <Input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search by username or password" className="pl-9"/>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative w-full max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
+            <Input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search by phone, name, room or username" className="pl-9" aria-label="Search guest logins"/>
+          </div>
+          <div className="inline-flex rounded-lg border border-border p-1 bg-card" role="group" aria-label="Filter by status">
+            {(["all","unused","active","expired"] as const).map((f) => (
+              <Button key={f} size="sm" variant={statusFilter===f ? "default" : "ghost"} onClick={()=>setStatusFilter(f)} aria-pressed={statusFilter===f} className="capitalize">{f}</Button>
+            ))}
+          </div>
         </div>
 
         {filtered.length === 0 ? (
           <Card className="p-12 bg-card-grad text-center">
             <TicketIcon className="h-12 w-12 mx-auto text-muted-foreground mb-3"/>
-            <h3 className="font-display font-semibold text-lg">No vouchers yet</h3>
-            <p className="text-sm text-muted-foreground">Generate your first batch — they'll appear here ready to print.</p>
+            <h3 className="font-display font-semibold text-lg">No guests yet</h3>
+            <p className="text-sm text-muted-foreground">Tap Register guest to create a login with their phone number, devices and stay.</p>
           </Card>
         ) : (
           <Card className="bg-card-grad overflow-hidden">
             <Table>
-              <TableHeader><TableRow><TableHead>Guest phone</TableHead><TableHead>Username</TableHead><TableHead>Password</TableHead><TableHead>Devices</TableHead><TableHead>Speed</TableHead><TableHead>Status</TableHead><TableHead>Expires</TableHead><TableHead>Created</TableHead><TableHead className="w-12"/></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Guest phone</TableHead><TableHead>Username</TableHead><TableHead>Password</TableHead><TableHead>Devices</TableHead><TableHead>Speed</TableHead><TableHead>Status</TableHead><TableHead>Expires</TableHead><TableHead>Created</TableHead><TableHead className="w-24"/></TableRow></TableHeader>
               <TableBody>
                 {filtered.map((v) => (
                   <TableRow key={v.id}>
@@ -155,7 +173,7 @@ export default function Vouchers() {
                     <TableCell className="font-mono font-semibold">{v.username}</TableCell>
                     <TableCell className="font-mono">{v.password}</TableCell>
                     <TableCell>{v.device_limit ?? v.packages?.device_limit ?? 1}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{v.speed_kbps ? `${v.speed_kbps/1024} Mbps` : v.packages?.name ? "Package" : "No limit"}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{fmtSpeed(v.speed_kbps) ?? (v.packages?.name ? "Package" : "No limit")}</TableCell>
                     <TableCell>
                       <Badge variant="secondary" className={
                         v.status==="unused" ? "bg-success/15 text-success" :
@@ -165,7 +183,10 @@ export default function Vouchers() {
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">{v.expires_at ? new Date(v.expires_at).toLocaleString() : "—"}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{new Date(v.created_at).toLocaleDateString()}</TableCell>
-                    <TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Copy login" title="Copy login" onClick={()=>copyLogin(v)}>
+                        <Copy className="h-4 w-4"/>
+                      </Button>
                       {v.guest_phone && v.status !== "expired" && (
                         <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Send login by SMS" title="Send login by SMS"
                           onClick={async()=>{ const e = await sendGuestSms(v.id); e ? toast.error(e) : toast.success("SMS sent"); }}>

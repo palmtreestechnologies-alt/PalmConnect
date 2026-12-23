@@ -161,7 +161,7 @@ export default function Analytics() {
     // Plan mix
     const mix = new Map<string, number>();
     inRange.forEach((v) => {
-      const name = v.package_id ? (pkgNames[v.package_id] ?? "Plan") : v.speed_kbps ? `${v.speed_kbps >= 1000 ? v.speed_kbps / 1000 + " Mbps" : v.speed_kbps + " kbps"}` : "Standard";
+      const name = v.package_id ? (pkgNames[v.package_id] ?? "Plan") : v.speed_kbps ? `${v.speed_kbps >= 1024 ? +(v.speed_kbps / 1024).toFixed(1) + " Mbps" : v.speed_kbps + " kbps"}` : "Standard";
       mix.set(name, (mix.get(name) ?? 0) + 1);
     });
     const planMix = [...mix.entries()].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value).slice(0, 6);

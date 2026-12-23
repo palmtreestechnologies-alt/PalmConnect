@@ -12,6 +12,7 @@ import { brandVars, contrast, HEX, PRESETS } from "@/lib/branding";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { recordAudit } from "@/lib/auditLog";
 import { Loader2, RotateCcw, Save, Trash2, Upload, Wifi } from "lucide-react";
 
 const DEFAULT = { primary: "#061650", accent: "#E4B24A" };
@@ -41,7 +42,7 @@ function ColorField({ id, label, value, fallback, onChange }: { id: string; labe
 }
 
 export default function Branding() {
-  const { businessId } = useAuth();
+  const { businessId, user } = useAuth();
   const [s, setS] = useState<State | null>(null);
   const [saved, setSaved] = useState<State | null>(null);
   const [saving, setSaving] = useState(false);
@@ -75,6 +76,7 @@ export default function Branding() {
     setSaving(false);
     if (error) return toast.error(error.message.includes("row-level") ? "Only the business owner can change branding." : error.message);
     setSaved(next);
+    recordAudit(businessId, user?.id, "branding.updated", "business", businessId);
     window.dispatchEvent(new Event(BRANDING_EVENT));
     toast.success("Branding saved");
   }

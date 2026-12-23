@@ -20,5 +20,4 @@ export function Placeholder({ title, desc }: { title: string; desc: string }) {
   );
 }
 
-export const Logs = () => <Placeholder title="Audit Logs" desc="Track every admin action."/>;
 export const SuperAdmin = () => <Placeholder title="All Businesses" desc="Super admin view across the platform."/>;

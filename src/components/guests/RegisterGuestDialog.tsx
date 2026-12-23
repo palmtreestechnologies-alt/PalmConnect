@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Copy, Loader2, MessageCircle, MessageSquareText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { recordAudit } from "@/lib/auditLog";
 import { toast } from "sonner";
 import {
   generatePassword, generateUsername, normalizePhone, sendGuestSms, SPEED_OPTIONS, stayToMs, STAY_LIMITS, type StayUnit,
@@ -56,6 +57,7 @@ export function RegisterGuestDialog({
         setSaving(false);
         setTexted(false);
         setIssued({ id: data.id, username: row.username, password: row.password, phone, devices, expires });
+        recordAudit(businessId, user?.id, "guest.registered", "voucher", data.id, { devices });
         onDone?.();
         return;
       }
@@ -72,6 +74,7 @@ export function RegisterGuestDialog({
     setTexting(false);
     if (err) return toast.error(err);
     setTexted(true);
+    recordAudit(businessId, user?.id, "guest.sms_sent", "voucher", issued.id);
     toast.success("SMS sent");
   }
 

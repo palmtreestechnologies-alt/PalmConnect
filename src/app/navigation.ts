@@ -26,10 +26,11 @@ export const primaryNav: NavItem[] = [
     title: "Properties", url: "/dashboard/properties", icon: Building2,
   },
   {
-    title: "Guests", url: "/dashboard/users", icon: Users,
+    title: "Guests", url: "/dashboard/vouchers", icon: Users,
     children: [
-      { title: "Hotspot Users", url: "/dashboard/users", icon: Users },
+      { title: "Guest Logins", url: "/dashboard/vouchers", icon: Ticket },
       { title: "Active Sessions", url: "/dashboard/sessions", icon: Activity },
+      { title: "Manual Users", url: "/dashboard/users", icon: Users },
       { title: "Staff Access", url: "/dashboard/staff-access", icon: UserCog },
     ],
   },
@@ -38,16 +39,7 @@ export const primaryNav: NavItem[] = [
   { title: "Guest Login Page", url: "/dashboard/portal", icon: Palette },
   { title: "Network Check", url: "/dashboard/network-check", icon: Network },
   { title: "Analytics", url: "/dashboard/analytics", icon: BarChart3 },
-  {
-    title: "Billing", url: "/dashboard/billing", icon: CreditCard,
-    children: [
-      { title: "Subscription", url: "/dashboard/billing", icon: CreditCard },
-      { title: "Vouchers", url: "/dashboard/vouchers", icon: Ticket },
-    ],
-  },
-  { title: "Marketplace", url: "/dashboard/marketplace", icon: Store, badge: "Soon" },
-  { title: "Palm AI", url: "/dashboard/ai", icon: Sparkles, badge: "Beta" },
-  { title: "Notifications", url: "/dashboard/notifications", icon: Bell },
+  { title: "Billing", url: "/dashboard/billing", icon: CreditCard },
   { title: "Downloads", url: "/dashboard/downloads", icon: Download },
   { title: "Settings", url: "/dashboard/settings", icon: Settings },
   { title: "Help Center", url: "/dashboard/help", icon: LifeBuoy },
