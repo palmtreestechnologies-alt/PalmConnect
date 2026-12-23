@@ -40,9 +40,9 @@ export default function Overview() {
         supabase.from("routers").select("id", { count: "exact", head: true }).eq("business_id", businessId),
         supabase.from("packages").select("id", { count: "exact", head: true }).eq("business_id", businessId),
         supabase.from("hotspot_users").select("id", { count: "exact", head: true }).eq("business_id", businessId),
-        supabase.from("routers").select("id", { count: "exact", head: true }).eq("business_id", businessId).eq("status", "online"),
+        supabase.from("routers").select("status,last_seen_at").eq("business_id", businessId),
       ]);
-      setCounts({ vouchers: v.count ?? 0, routers: r.count ?? 0, onlineRouters: ro.count ?? 0, packages: p.count ?? 0, users: u.count ?? 0 });
+      setCounts({ vouchers: v.count ?? 0, routers: r.count ?? 0, onlineRouters: (ro.data ?? []).filter((x: any) => x.status === "online" && x.last_seen_at && Date.now() - new Date(x.last_seen_at).getTime() < 600000).length, packages: p.count ?? 0, users: u.count ?? 0 });
     })();
     supabase.from("vouchers").select("id,guest_name,guest_phone,username,room,status,expires_at,created_at")
       .eq("business_id", businessId).order("created_at", { ascending: false }).limit(5)

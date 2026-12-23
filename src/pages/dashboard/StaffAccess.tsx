@@ -189,8 +189,8 @@ export default function StaffAccess() {
       toast.error(res.error ?? "Sync failed");
       return;
     }
-    setRows((r) => r.map((x) => (x.id === row.id ? { ...x, sync_status: "synced", last_synced_at: new Date().toISOString() } : x)));
-    toast.success(`Pushed limits to MikroTik (mock) — ${buildRateLimit(row) ?? "no rate limit"}`);
+    setRows((r) => r.map((x) => (x.id === row.id ? { ...x, sync_status: "pending" } : x)));
+    toast.success("Saved. Staff Wi-Fi limits will reach your router in the next router update.");
   }
 
   async function remove(row: StaffRow) {

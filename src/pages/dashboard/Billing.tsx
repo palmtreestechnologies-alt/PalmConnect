@@ -23,7 +23,6 @@ export default function Billing() {
   const [notifs, setNotifs] = useState<any[]>([]);
   const [stats, setStats] = useState({ rooms: 0, properties: 0 });
   const [loading, setLoading] = useState(true);
-  const [issuing, setIssuing] = useState(false);
 
   async function load() {
     if (!businessId) return;
@@ -121,11 +120,11 @@ export default function Billing() {
           <div className="p-5 flex items-center justify-between flex-wrap gap-3">
             <div>
               <h2 className="font-display font-semibold flex items-center gap-2"><FileText className="h-4 w-4"/>Invoices</h2>
-              <p className="text-xs text-muted-foreground">M-Pesa payment integration ready.</p>
+              <p className="text-xs text-muted-foreground">Pay your subscription by card or M-Pesa.</p>
             </div>
             <Button onClick={payNow} disabled={!currentPlan}>
-              {issuing ? <Loader2 className="h-4 w-4 animate-spin"/> : <CreditCard className="h-4 w-4"/>}
-              Generate this month's invoice
+              <CreditCard className="h-4 w-4"/>
+              Pay subscription
             </Button>
           </div>
           {invoices.length === 0 ? (

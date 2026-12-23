@@ -49,12 +49,11 @@ export function buildMikrotikPayload(opts: {
 }
 
 export async function syncStaffToRouter(staffId: string): Promise<{ ok: boolean; error?: string }> {
-  // Simulate network round-trip
-  await new Promise((r) => setTimeout(r, 600));
-
+  // Staff limits are not pushed to routers yet (the router agent will apply them in a later update),
+  // so this only records the request as pending. It must never claim the router has been updated.
   const { error } = await supabase
     .from("staff_wifi_access")
-    .update({ sync_status: "synced", last_synced_at: new Date().toISOString() })
+    .update({ sync_status: "pending" })
     .eq("id", staffId);
 
   if (error) return { ok: false, error: error.message };

@@ -43,7 +43,8 @@ export default function Properties() {
   }
 
   async function save() {
-    if (!businessId || !form.name.trim()) return;
+    if (!businessId) return;
+    if (!form.name.trim()) { toast({ title: "Enter a name for the property", variant: "destructive" }); return; }
     const payload = { ...form, business_id: businessId, room_count: Number(form.room_count) || 0 };
     const { error } = editing
       ? await supabase.from("properties").update(payload).eq("id", editing.id)
@@ -53,8 +54,8 @@ export default function Properties() {
     setOpen(false);
     load();
   }
-  async function remove(id: string) {
-    if (!confirm("Delete this property?")) return;
+  async function remove(id: string, name: string) {
+    if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
     const { error } = await supabase.from("properties").delete().eq("id", id);
     if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
     load();
@@ -68,7 +69,7 @@ export default function Properties() {
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
             <h1 className="font-display text-2xl md:text-3xl font-bold">Properties</h1>
-            <p className="text-sm text-muted-foreground">Manage rooms and properties — your plan adjusts automatically.</p>
+            <p className="text-sm text-muted-foreground">Your hotels, lodges and venues, and how many rooms each has.</p>
           </div>
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild><Button onClick={startNew}><Plus className="h-4 w-4"/>Add property</Button></DialogTrigger>
@@ -103,7 +104,8 @@ export default function Properties() {
           <Card className="p-12 bg-card-grad text-center">
             <Building2 className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
             <h3 className="font-display font-semibold text-lg">No properties yet</h3>
-            <p className="text-sm text-muted-foreground">Add your first property to get started.</p>
+            <p className="text-sm text-muted-foreground mb-4">Add the place your guests stay, with its room count.</p>
+            <Button onClick={startNew}><Plus className="h-4 w-4"/>Add property</Button>
           </Card>
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -115,8 +117,8 @@ export default function Properties() {
                     <Badge variant="secondary" className="mt-1 capitalize">{r.property_type.replace("_", " ")}</Badge>
                   </div>
                   <div className="flex gap-1">
-                    <Button size="icon" variant="ghost" onClick={() => startEdit(r)}><Pencil className="h-4 w-4"/></Button>
-                    <Button size="icon" variant="ghost" onClick={() => remove(r.id)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
+                    <Button size="icon" variant="ghost" onClick={() => startEdit(r)} aria-label={`Edit ${r.name}`}><Pencil className="h-4 w-4"/></Button>
+                    <Button size="icon" variant="ghost" onClick={() => remove(r.id, r.name)} aria-label={`Delete ${r.name}`}><Trash2 className="h-4 w-4 text-destructive"/></Button>
                   </div>
                 </div>
                 <p className="text-3xl font-display font-bold mt-3">{r.room_count} <span className="text-sm font-normal text-muted-foreground">rooms</span></p>

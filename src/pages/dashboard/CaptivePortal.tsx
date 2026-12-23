@@ -68,7 +68,7 @@ export default function CaptivePortal() {
     }).eq("id", businessId);
     setSaving(false);
     if (error) return toast.error(error.message);
-    toast.success("Captive portal saved");
+    toast.success("Guest login page saved");
   }
 
   async function pushToRouters() {
@@ -88,7 +88,7 @@ export default function CaptivePortal() {
       <div className="space-y-6 max-w-[1400px] mx-auto">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
-            <h1 className="font-display text-2xl md:text-3xl font-bold">Captive Portal</h1>
+            <h1 className="font-display text-2xl md:text-3xl font-bold">Guest login page</h1>
             <p className="text-sm text-muted-foreground">Customize what guests see when they connect.</p>
           </div>
           <div className="flex gap-2">

@@ -14,7 +14,7 @@ type V = {
   guest_phone: string | null; package_id: string | null; room: string | null; speed_kbps: number | null;
 };
 type Sms = { status: string; created_at: string };
-type R = { id: string; status: string | null };
+type R = { id: string; status: string | null; last_seen_at: string | null };
 
 const RANGES = [7, 30, 90] as const;
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -103,7 +103,7 @@ export default function Analytics() {
           .eq("business_id", businessId).gte("created_at", since)
           .order("created_at", { ascending: false }).limit(5000),
         (supabase as any).from("sms_log").select("status,created_at").eq("business_id", businessId).gte("created_at", since).limit(5000),
-        supabase.from("routers").select("id,status").eq("business_id", businessId),
+        supabase.from("routers").select("id,status,last_seen_at").eq("business_id", businessId),
         supabase.from("packages").select("id,name").eq("business_id", businessId),
       ]);
       setVouchers((v.data as V[]) ?? []);
@@ -179,7 +179,7 @@ export default function Analytics() {
     const smsIn = sms.filter((s) => new Date(s.created_at) >= from);
     const smsOk = smsIn.filter((s) => ["sent", "success", "delivered"].includes(s.status?.toLowerCase())).length;
 
-    const online = routers.filter((r) => r.status === "online").length;
+    const online = routers.filter((r) => r.status === "online" && r.last_seen_at && Date.now() - new Date(r.last_seen_at).getTime() < 600000).length;
 
     return { total: inRange.length, daily, dow, hours, busiestDay, activeNow, returning, returningPct, avgStay, buckets, planMix, statusMix, connected, connectRate, smsTotal: smsIn.length, smsOk, online };
   }, [vouchers, sms, routers, pkgNames, range]);

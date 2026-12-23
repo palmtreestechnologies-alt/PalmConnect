@@ -47,6 +47,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { formatDistanceToNowStrict } from "date-fns";
 
 type RouterRow = {
   id: string;
@@ -61,6 +62,11 @@ type RouterRow = {
 };
 
 type Filter = "all" | "online" | "offline";
+
+// A router only counts as online if it reported in recently (it stops reporting when it loses power or internet).
+const STALE_MS = 10 * 60 * 1000;
+const isOnline = (r: { status: string; last_seen_at: string | null }) =>
+  r.status === "online" && !!r.last_seen_at && Date.now() - new Date(r.last_seen_at).getTime() < STALE_MS;
 
 export default function Routers() {
   const { businessId } = useAuth();
@@ -89,8 +95,8 @@ export default function Routers() {
   const counts = useMemo(
     () => ({
       all: routers.length,
-      online: routers.filter((r) => r.status === "online").length,
-      offline: routers.filter((r) => r.status !== "online").length,
+      online: routers.filter((r) => isOnline(r)).length,
+      offline: routers.filter((r) => !isOnline(r)).length,
     }),
     [routers]
   );
@@ -102,8 +108,8 @@ export default function Routers() {
         filter === "all"
           ? true
           : filter === "online"
-            ? r.status === "online"
-            : r.status !== "online"
+            ? isOnline(r)
+            : !isOnline(r)
       )
       .filter(
         (r) =>
@@ -119,25 +125,14 @@ export default function Routers() {
     setPage(1);
   }, [filter, search, pageSize]);
 
-  async function remove(id: string) {
-    if (!confirm("Delete this router?")) return;
+  async function remove(id: string, name: string) {
+    if (!confirm(`Delete "${name}"? Its guest Wi-Fi will stop working until you connect a router again.`)) return;
     const { error } = await supabase.from("routers").delete().eq("id", id);
     if (error) toast.error(error.message);
     else {
-      toast.success("Removed");
+      toast.success("Router deleted");
       load();
     }
-  }
-
-  async function setStatus(id: string, status: "online" | "offline") {
-    await supabase
-      .from("routers")
-      .update({
-        status,
-        last_seen_at: status === "online" ? new Date().toISOString() : null,
-      })
-      .eq("id", id);
-    load();
   }
 
   return (
@@ -230,34 +225,24 @@ export default function Routers() {
                       </TableCell>
                       <TableCell>
                         <Badge
-                          variant={r.status === "online" ? "default" : "secondary"}
+                          variant={isOnline(r) ? "default" : "secondary"}
                           className={
-                            r.status === "online" ? "bg-success text-background" : ""
+                            isOnline(r) ? "bg-success text-background" : ""
                           }
                         >
-                          {r.status === "online" ? (
+                          {isOnline(r) ? (
                             <Wifi className="h-3 w-3 mr-1" />
                           ) : (
                             <WifiOff className="h-3 w-3 mr-1" />
                           )}
-                          {r.status}
+                          {isOnline(r) ? "online" : "offline"}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">
-                        {r.last_seen_at ? new Date(r.last_seen_at).toLocaleString() : "Never"}
+                        {r.last_seen_at ? `${formatDistanceToNowStrict(new Date(r.last_seen_at))} ago` : "Never"}
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="text-secondary hover:text-secondary"
-                            onClick={() =>
-                              toast.info("AI router diagnostics — coming in Phase E.")
-                            }
-                          >
-                            <Sparkles className="h-3.5 w-3.5 mr-1" /> Diagnose
-                          </Button>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button size="sm" variant="outline">
@@ -270,39 +255,9 @@ export default function Routers() {
                               >
                                 <Eye className="h-4 w-4 mr-2" /> View
                               </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  setStatus(r.id, "online");
-                                  toast.success("Reprovisioned (mock)");
-                                }}
-                              >
-                                <RefreshCw className="h-4 w-4 mr-2" /> Reprovision
-                              </DropdownMenuItem>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem
-                                onClick={() => toast.success("Hotspot files synced (mock)")}
-                              >
-                                <Download className="h-4 w-4 mr-2" /> Sync hotspot files
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => toast.success("Router time synced (mock)")}
-                              >
-                                <Clock className="h-4 w-4 mr-2" /> Sync router time
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() =>
-                                  setStatus(
-                                    r.id,
-                                    r.status === "online" ? "offline" : "online"
-                                  )
-                                }
-                              >
-                                <Wifi className="h-4 w-4 mr-2" />
-                                Mark {r.status === "online" ? "offline" : "online"}
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                onClick={() => remove(r.id)}
+                                onClick={() => remove(r.id, r.name)}
                                 className="text-destructive focus:text-destructive"
                               >
                                 <Trash2 className="h-4 w-4 mr-2" /> Delete
