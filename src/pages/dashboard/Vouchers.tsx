@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,11 @@ import jsPDF from "jspdf";
 import { useBrand } from "@/components/brand/BrandingProvider";
 import { hexToRgb, readableOn } from "@/lib/branding";
 
+const SessionsPanel = lazy(() => import("@/pages/dashboard/Sessions"));
+
 export default function Vouchers() {
+  const [params, setParams] = useSearchParams();
+  const view = params.get("view") === "live" ? "live" : "all";
   const { businessId, user } = useAuth();
   const brand = useBrand();
   const [vouchers, setVouchers] = useState<any[]>([]);
@@ -144,6 +149,16 @@ export default function Vouchers() {
           </div>
         </div>
 
+        <div className="inline-flex rounded-lg border border-border p-1 bg-card" role="tablist" aria-label="Guest views">
+          {([["all", "All logins"], ["live", "Live sessions"]] as const).map(([id, label]) => (
+            <Button key={id} size="sm" role="tab" aria-selected={view === id} variant={view === id ? "default" : "ghost"}
+              onClick={() => setParams(id === "all" ? {} : { view: id }, { replace: true })}>{label}</Button>
+          ))}
+        </div>
+
+        {view === "live" ? (
+          <Suspense fallback={<div className="h-40" />}><SessionsPanel /></Suspense>
+        ) : (<>
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative w-full max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
@@ -200,6 +215,7 @@ export default function Vouchers() {
             </Table>
           </Card>
         )}
+        </>)}
       </div>
     </DashboardLayout>
   );

@@ -25,15 +25,8 @@ export const primaryNav: NavItem[] = [
   {
     title: "Properties", url: "/dashboard/properties", icon: Building2,
   },
-  {
-    title: "Guests", url: "/dashboard/vouchers", icon: Users,
-    children: [
-      { title: "Guest Logins", url: "/dashboard/vouchers", icon: Ticket },
-      { title: "Active Sessions", url: "/dashboard/sessions", icon: Activity },
-      { title: "Manual Users", url: "/dashboard/users", icon: Users },
-      { title: "Staff Access", url: "/dashboard/staff-access", icon: UserCog },
-    ],
-  },
+  { title: "Guest Logins", url: "/dashboard/vouchers", icon: Ticket },
+  { title: "Staff Access", url: "/dashboard/staff-access", icon: UserCog },
   { title: "Routers", url: "/dashboard/routers", icon: Router },
   { title: "Guest Login Page", url: "/dashboard/portal", icon: Palette },
   { title: "Billing", url: "/dashboard/billing", icon: CreditCard },

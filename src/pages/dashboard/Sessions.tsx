@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,7 +28,7 @@ const DAY = 24 * 3600 * 1000;
 
 const speed = (k: number | null) => (!k ? "No limit" : k >= 1024 ? `${+(k / 1024).toFixed(1)} Mbps` : `${k} kbps`);
 
-export default function Sessions() {
+export default function SessionsPanel() {
   const { businessId } = useAuth();
   const [rows, setRows] = useState<G[]>([]);
   const [usage, setUsage] = useState<Record<string, U>>({});
@@ -74,11 +73,10 @@ export default function Sessions() {
   const shown = groups[tab].filter((r) => !needle || [r.username, r.guest_name, r.room, r.guest_phone].some((x) => x && x.toLowerCase().includes(needle)));
 
   return (
-    <DashboardLayout>
-      <div className="space-y-6 max-w-[1400px] mx-auto">
+      <div className="space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="font-display text-2xl md:text-3xl font-bold">Active sessions</h1>
+            <h2 className="font-display text-xl font-bold">Live sessions</h2>
             <p className="text-sm text-muted-foreground">Guests whose Wi-Fi login is live right now.</p>
           </div>
           <Button variant="outline" onClick={load} disabled={loading}>
@@ -164,6 +162,5 @@ export default function Sessions() {
           {updated ? `Updated ${format(updated, "HH:mm")}. ` : ""}Live device counts and data use come from your router every minute.
         </p>
       </div>
-    </DashboardLayout>
   );
 }

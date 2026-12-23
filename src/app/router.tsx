@@ -16,8 +16,6 @@ const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
 const Welcome = lazy(() => import("@/pages/Welcome"));
 const Settings = lazy(() => import("@/pages/dashboard/Settings"));
 const CaptivePortal = lazy(() => import("@/pages/dashboard/CaptivePortal"));
-const HotspotUsers = lazy(() => import("@/pages/dashboard/HotspotUsers"));
-const Sessions = lazy(() => import("@/pages/dashboard/Sessions"));
 const Billing = lazy(() => import("@/pages/dashboard/Billing"));
 const Properties = lazy(() => import("@/pages/dashboard/Properties"));
 const SuperAdmin = lazy(() => import("@/pages/dashboard/SuperAdmin"));
@@ -51,8 +49,8 @@ export function AppRouter() {
         <Route path="/dashboard/packages" element={<Navigate to="/dashboard/vouchers" replace />} />
         <Route path="/dashboard/vouchers" element={<ProtectedRoute><Vouchers /></ProtectedRoute>} />
         <Route path="/dashboard/staff-access" element={<ProtectedRoute><StaffAccess /></ProtectedRoute>} />
-        <Route path="/dashboard/users" element={<ProtectedRoute><HotspotUsers /></ProtectedRoute>} />
-        <Route path="/dashboard/sessions" element={<ProtectedRoute><Sessions /></ProtectedRoute>} />
+        <Route path="/dashboard/users" element={<Navigate to="/dashboard/vouchers" replace />} />
+        <Route path="/dashboard/sessions" element={<Navigate to="/dashboard/vouchers?view=live" replace />} />
         <Route path="/dashboard/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
         <Route path="/dashboard/properties" element={<ProtectedRoute><Properties /></ProtectedRoute>} />
         <Route path="/welcome" element={<ProtectedRoute><Welcome /></ProtectedRoute>} />
