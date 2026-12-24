@@ -3,10 +3,8 @@ import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { LifeBuoy, Search, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -20,9 +18,7 @@ export default function Support() {
   const [q, setQ] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
-  const [target, setTarget] = useState<Row | null>(null);
-  const [reason, setReason] = useState("");
-  const [starting, setStarting] = useState(false);
+  const [opening, setOpening] = useState<string | null>(null);
 
   useEffect(() => {
     const t = setTimeout(async () => {
@@ -35,11 +31,10 @@ export default function Support() {
     return () => clearTimeout(t);
   }, [q]);
 
-  async function start() {
-    if (!target) return;
-    setStarting(true);
-    const { error } = await (supabase as any).rpc("support_start", { _business_id: target.id, _reason: reason });
-    setStarting(false);
+  async function open(r: Row) {
+    setOpening(r.id);
+    const { error } = await (supabase as any).rpc("support_start", { _business_id: r.id, _reason: "Customer support" });
+    setOpening(null);
     if (error) return toast.error(error.message);
     window.location.assign("/dashboard");
   }
@@ -49,7 +44,7 @@ export default function Support() {
       <div className="max-w-[1100px] mx-auto space-y-6">
         <div>
           <h1 className="font-display text-2xl md:text-3xl font-bold flex items-center gap-2"><LifeBuoy className="h-6 w-6 text-secondary" />Support</h1>
-          <p className="text-sm text-muted-foreground">Find a customer, then work inside their account with the same screens they have. Each session lasts 2 hours and every change is recorded in their audit log.</p>
+          <p className="text-sm text-muted-foreground">Pick a customer and press Open. You land in their dashboard with the same screens they have, and an amber bar on top with End session. Sessions last 2 hours and every change is recorded in their audit log.</p>
         </div>
 
         {supportSession && (
@@ -93,7 +88,7 @@ export default function Support() {
                       <span className={r.routers_online < r.routers ? "text-amber-600 font-medium" : ""}>{r.routers_online} of {r.routers} online</span>
                     )}
                   </TableCell>
-                  <TableCell className="text-right"><Button size="sm" onClick={() => { setTarget(r); setReason(""); }}>Open account</Button></TableCell>
+                  <TableCell className="text-right"><Button size="sm" onClick={() => open(r)} disabled={opening !== null}>{opening === r.id && <Loader2 className="h-4 w-4 animate-spin" />} Open</Button></TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -101,24 +96,6 @@ export default function Support() {
         </Card>
       </div>
 
-      <Dialog open={!!target} onOpenChange={(o) => !o && setTarget(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Open {target?.name}</DialogTitle>
-            <DialogDescription>You will see and be able to change everything the owner can. The session ends after 2 hours or when you press End session. Your name, the reason and every change are saved in their audit log.</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-1.5">
-            <Label htmlFor="support-reason">Reason</Label>
-            <Input id="support-reason" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Router shows offline, customer called" autoFocus />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setTarget(null)}>Cancel</Button>
-            <Button onClick={start} disabled={starting || reason.trim().length < 3}>
-              {starting && <Loader2 className="h-4 w-4 animate-spin" />} Open account
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </DashboardLayout>
   );
 }
