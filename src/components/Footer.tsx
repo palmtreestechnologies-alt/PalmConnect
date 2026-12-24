@@ -16,9 +16,8 @@ export function Footer() {
           >
             WhatsApp Support
           </a>
-          <Link to="/dashboard/settings" className="hover:text-foreground transition-colors">
-            Legal
-          </Link>
+          <Link to="/terms" className="hover:text-foreground transition-colors">Terms</Link>
+          <Link to="/privacy" className="hover:text-foreground transition-colors">Privacy</Link>
         </div>
         <p>© {new Date().getFullYear()} Palm Connect. Smart Wi-Fi. Better Business.</p>
       </div>

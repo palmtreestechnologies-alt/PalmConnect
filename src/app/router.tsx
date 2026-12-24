@@ -19,6 +19,7 @@ const Billing = lazy(() => import("@/pages/dashboard/Billing"));
 const Properties = lazy(() => import("@/pages/dashboard/Properties"));
 const SuperAdmin = lazy(() => import("@/pages/dashboard/SuperAdmin"));
 const Support = lazy(() => import("@/pages/Support"));
+const Legal = lazy(() => import("@/pages/Legal"));
 const JoinSupport = lazy(() => import("@/pages/JoinSupport"));
 const WifiSelfCare = lazy(() => import("@/pages/public/WifiSelfCare"));
 const Checkout = lazy(() => import("@/pages/Checkout"));
@@ -41,6 +42,8 @@ export function AppRouter() {
       <Suspense fallback={<Loading />}>
       <Routes>
         <Route path="/" element={<Landing />} />
+        <Route path="/terms" element={<Legal />} />
+        <Route path="/privacy" element={<Legal />} />
         <Route path="/join/support/:token" element={<JoinSupport />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />

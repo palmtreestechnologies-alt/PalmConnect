@@ -26,6 +26,16 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
+    // Slow down guessing: 10 misses in 10 minutes from one caller blocks further lookups for a while.
+    const caller = (req.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim() || "unknown";
+    const { data: blocked } = await supabase.rpc("voucher_lookup_blocked", { _caller: caller });
+    if (blocked === true) {
+      return new Response(JSON.stringify({ error: "too_many_attempts" }), {
+        status: 429,
+        headers: { ...corsHeaders, "Content-Type": "application/json", "Retry-After": "600" },
+      });
+    }
+
     // Try voucher first
     const { data: voucher } = await supabase
       .from("vouchers")
@@ -75,6 +85,7 @@ Deno.serve(async (req) => {
     }
 
     if (!result) {
+      await supabase.rpc("voucher_lookup_miss", { _caller: caller });
       return new Response(JSON.stringify({ error: "not_found" }), {
         status: 404,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

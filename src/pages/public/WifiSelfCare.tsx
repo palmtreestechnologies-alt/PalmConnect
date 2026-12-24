@@ -58,7 +58,7 @@ export default function WifiSelfCare() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error === "not_found" ? "We couldn't find that voucher. Check the code and try again." : data.error || "Lookup failed");
+        setError(data.error === "not_found" ? "We couldn't find that voucher. Check the code and try again." : data.error === "too_many_attempts" ? "Too many tries. Please wait 10 minutes and try again." : data.error || "Lookup failed");
       } else {
         setResult(data);
       }

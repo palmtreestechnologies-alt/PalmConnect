@@ -112,6 +112,7 @@ export default function Register() {
             <Button type="submit" className="w-full" variant="hero" disabled={loading}>
               {loading ? <Loader2 className="h-4 w-4 animate-spin"/> : "Create account"}
             </Button>
+            <p className="text-center text-xs text-muted-foreground">By creating an account you agree to our <Link to="/terms" className="underline">Terms</Link> and <Link to="/privacy" className="underline">Privacy Policy</Link>.</p>
           </form>
           <p className="text-sm text-muted-foreground text-center mt-5">
             Already have an account? <Link to="/login" className="text-primary font-semibold hover:underline">Sign in</Link>
